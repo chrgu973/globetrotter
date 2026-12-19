@@ -21,11 +21,21 @@ const topojson = globalThis.topojson;
 // (clipped to a hemisphere, so nothing far away blows up).
 const azimuthal = (lon, lat) => () => d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).clipAngle(90);
 
+// The world uses Miller: a rectangular map like a classic wall map, less
+// stretched near the poles than Mercator. (Not in d3 core, so defined here.)
+function millerRaw(lambda, phi) {
+  return [lambda, 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * phi))];
+}
+millerRaw.invert = (x, y) => [x, 2.5 * Math.atan(Math.exp(0.8 * y)) - 0.625 * Math.PI];
+const miller = () => d3.geoProjection(millerRaw);
+
 // projection: factory for a fresh d3 projection
 // bounds:     [[west, south], [east, north]] visible at zoom level 1 (east may pass 180)
 // keep:       only draw features whose bounding box touches this box (optional)
 // skip:       extra feature ids never drawn (Antarctica is never drawn)
 // fitMax:     how far a reveal may zoom in
+// maxZoom:    how far the player may zoom in. Bigger regions need more, so
+//             the closest view is about the same (~100 km across) everywhere.
 // homeMax:    start view may zoom in up to this much to fill a tall screen
 //             (the world is very wide; on a phone in portrait it would be tiny)
 export const REGIONS = {
@@ -35,17 +45,19 @@ export const REGIONS = {
     bounds: [[-24, 35], [40, 71]],
     keep: [[-50, 15], [75, 85]],
     fitMax: 6,
+    maxZoom: 40,
   },
-  asia: { name: 'Asia', projection: azimuthal(89, 25), bounds: [[32, -11], [146, 57]], fitMax: 6 },
-  africa: { name: 'Africa', projection: azimuthal(20, 1), bounds: [[-18, -36], [58, 38]], fitMax: 6 },
-  'north-america': { name: 'North America', projection: azimuthal(-100, 42), bounds: [[-168, 7], [-50, 72]], fitMax: 6 },
-  'south-america': { name: 'South America', projection: azimuthal(-60, -20), bounds: [[-82, -56], [-34, 13]], fitMax: 6 },
-  oceania: { name: 'Oceania', projection: azimuthal(152, -22), bounds: [[112, -47], [190, 2]], fitMax: 6 },
+  asia: { name: 'Asia', projection: azimuthal(89, 25), bounds: [[32, -11], [146, 57]], fitMax: 12, maxZoom: 100 },
+  africa: { name: 'Africa', projection: azimuthal(20, 1), bounds: [[-18, -36], [58, 38]], fitMax: 10, maxZoom: 80 },
+  'north-america': { name: 'North America', projection: azimuthal(-100, 42), bounds: [[-168, 7], [-50, 72]], fitMax: 12, maxZoom: 100 },
+  'south-america': { name: 'South America', projection: azimuthal(-60, -20), bounds: [[-82, -56], [-34, 13]], fitMax: 8, maxZoom: 60 },
+  oceania: { name: 'Oceania', projection: azimuthal(152, -22), bounds: [[112, -47], [190, 2]], fitMax: 10, maxZoom: 80 },
   world: {
     name: 'World',
-    projection: () => d3.geoEqualEarth(),
-    bounds: [[-180, -58], [180, 84]],
-    fitMax: 20,
+    projection: miller,
+    bounds: [[-180, -57], [180, 84]],
+    fitMax: 50,
+    maxZoom: 400,
     homeMax: 2,
   },
 };
@@ -97,7 +109,7 @@ const RESET_ICON =
 // Teardrop pin with its tip at (0, 0).
 const PIN_PATH = 'M0,0 C-3,-9 -15,-16 -15,-29 A15,15 0 1 1 15,-29 C15,-16 3,-9 0,0 Z';
 
-export function createMap(container, { world, region = 'europe', onTap, maxZoom = 40 } = {}) {
+export function createMap(container, { world, region = 'europe', onTap, maxZoom } = {}) {
   const R = REGIONS[region];
   if (!R) throw new Error(`Unknown map region: ${region}`);
 
@@ -142,7 +154,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
 
   const zoom = d3
     .zoom()
-    .scaleExtent([1, maxZoom])
+    .scaleExtent([1, maxZoom ?? R.maxZoom ?? 40])
     .on('zoom', (e) => {
       if (e.sourceEvent) activeFit = null; // the user took over
       transform = e.transform;
