@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -66,9 +66,11 @@ self.addEventListener('fetch', (event) => {
 
   if (!bigAndStable) {
     // Pages, code and styles: network first so HTML and JS always match after
-    // an update; the cache is the offline fallback.
+    // an update; the cache is the offline fallback. "no-cache" makes the
+    // browser ask the server every time (a cheap 304 when nothing changed)
+    // instead of reusing its HTTP cache, which GitHub Pages allows for 10 min.
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();

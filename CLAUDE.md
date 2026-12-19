@@ -11,7 +11,7 @@ Primary devices: tablet and mobile (touch first). Desktop must work but is secon
 - Live multiplayer (each player on their own device) uses Supabase Realtime only: broadcast messages and presence, no database tables, nothing stored. Project `globetrotter` (free plan, eu-north-1); URL and publishable key in `shared/config.js` (public by design). The host device owns the game state and broadcasts it; players send their moves to the host. Use `shared/room.js` for every multiplayer game.
 - Vanilla JS (ES modules). D3 v7 + topojson-client + supabase-js (UMD) + qrcode-generator vendored in `/vendor` (no CDN dependency, versions in `vendor/README.md`).
 - Game rules live in a pure `logic.js` per game (no DOM, no network) with `node --test` tests next to it. Run all: `node --test games/`.
-- Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes.
+- Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes. Bump it on every release anyway: `APP_VERSION` in `shared/pwa.js` (shown on the menus) must equal it, so you can see which version a phone runs.
 - Map data: Natural Earth via world-atlas (countries) and Natural Earth lakes + rivers (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
 - Country names: `Intl.DisplayNames('en', {type: 'region'})` from ISO codes.
 - Flags: flag-icons (SVG), vendored. Do not use flag emoji (not rendered on Windows).
