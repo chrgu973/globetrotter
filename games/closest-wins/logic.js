@@ -12,7 +12,9 @@ export const NAME_MAX = 16;
 export const TARGETS = [3, 5, 7];
 export const TIMERS = [10, 20, 30, 0]; // seconds, 0 = no timer
 export const LEVELS = ['easy', 'hard'];
-export const DEFAULT_SETTINGS = { target: 3, timer: 20, level: 'easy' };
+// Map regions (shared/map.js REGIONS). "world" asks cities from every region.
+export const REGION_IDS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'world'];
+export const DEFAULT_SETTINGS = { target: 3, timer: 20, level: 'easy', region: 'europe' };
 
 /** Extra time the host waits after the timer for pins still on their way. */
 export const GRACE_MS = 1500;
@@ -60,16 +62,17 @@ export function removePlayer(state, id) {
   state.players = state.players.filter((p) => p.id !== id);
 }
 
-export function cityPool(cities, level) {
-  return level === 'hard' ? cities : cities.filter((c) => c.level === 'easy');
+/** Easy: only easy cities. Hard: all of them. Region "world": every region. */
+export function cityPool(cities, level, region = 'europe') {
+  return cities.filter((c) => (region === 'world' || c.region === region) && (level === 'hard' || c.level === 'easy'));
 }
 
 /** Starts the next round with a city not asked before in this room. */
 export function startRound(state, cities, now, random = Math.random) {
-  const pool = cityPool(cities, state.settings.level);
+  const pool = cityPool(cities, state.settings.level, state.settings.region ?? 'europe');
   let choices = pool.filter((c) => !state.used.includes(c.id));
   if (!choices.length) {
-    state.used = [];
+    state.used = state.used.filter((id) => !pool.some((c) => c.id === id));
     choices = pool;
   }
   const city = choices[Math.floor(random() * choices.length)];

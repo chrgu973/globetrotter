@@ -3,8 +3,10 @@
 // Needs the globals d3 and topojson (vendor/d3.min.js and
 // vendor/topojson-client.min.js loaded with classic <script> tags).
 //
-//   const world = await loadWorld();
+//   const world = await loadWorld();   // countries, lakes, rivers
 //   const map = createMap(container, { world, region: 'europe', onTap });
+//   Regions: see REGIONS below (europe, asia, africa, north-america,
+//   south-america, oceania, world).
 //   onTap({ lonLat: [lon, lat], feature })   // a tap, never a pan or pinch
 //   map.setMarkers([...]); map.setLines([...]); map.fitLonLats([...]);
 //   map.highlight(id, style); map.zoomTo(feature); map.reset();
@@ -15,27 +17,59 @@
 const d3 = globalThis.d3;
 const topojson = globalThis.topojson;
 
-const REGIONS = {
+// Continents use an equal-area azimuthal projection centred on the region
+// (clipped to a hemisphere, so nothing far away blows up).
+const azimuthal = (lon, lat) => () => d3.geoAzimuthalEqualArea().rotate([-lon, -lat]).clipAngle(90);
+
+// projection: factory for a fresh d3 projection
+// bounds:     [[west, south], [east, north]] visible at zoom level 1 (east may pass 180)
+// keep:       only draw features whose bounding box touches this box (optional)
+// skip:       extra feature ids never drawn (Antarctica is never drawn)
+// fitMax:     how far a reveal may zoom in
+// homeMax:    start view may zoom in up to this much to fill a tall screen
+//             (the world is very wide; on a phone in portrait it would be tiny)
+export const REGIONS = {
   europe: {
+    name: 'Europe',
     projection: () => d3.geoConicConformal().parallels([40, 64]).rotate([-14, 0]),
-    // [[west, south], [east, north]] that must be visible at zoom level 1.
     bounds: [[-24, 35], [40, 71]],
-    // Countries whose bounding box touches this box are drawn.
     keep: [[-50, 15], [75, 85]],
+    fitMax: 6,
+  },
+  asia: { name: 'Asia', projection: azimuthal(89, 25), bounds: [[32, -11], [146, 57]], fitMax: 6 },
+  africa: { name: 'Africa', projection: azimuthal(20, 1), bounds: [[-18, -36], [58, 38]], fitMax: 6 },
+  'north-america': { name: 'North America', projection: azimuthal(-100, 42), bounds: [[-168, 7], [-50, 72]], fitMax: 6 },
+  'south-america': { name: 'South America', projection: azimuthal(-60, -20), bounds: [[-82, -56], [-34, 13]], fitMax: 6 },
+  oceania: { name: 'Oceania', projection: azimuthal(152, -22), bounds: [[112, -47], [190, 2]], fitMax: 6 },
+  world: {
+    name: 'World',
+    projection: () => d3.geoEqualEarth(),
+    bounds: [[-180, -58], [180, 84]],
+    fitMax: 20,
+    homeMax: 2,
   },
 };
 
 const WORLD_URL = new URL('../data/countries-50m.json', import.meta.url);
+const WATER_URL = new URL('../data/water-50m.json', import.meta.url);
 let worldPromise;
 
-/** Loads the countries TopoJSON once and returns a GeoJSON FeatureCollection. */
+const getJson = (url) =>
+  fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`Map data failed to load (${r.status})`);
+    return r.json();
+  });
+
+/** Loads the map data once: { countries, lakes, rivers } as GeoJSON feature arrays. */
 export function loadWorld() {
-  worldPromise ??= fetch(WORLD_URL)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Map data failed to load (${r.status})`);
-      return r.json();
-    })
-    .then((topo) => topojson.feature(topo, topo.objects.countries));
+  worldPromise ??= Promise.all([
+    getJson(WORLD_URL),
+    getJson(WATER_URL).catch(() => null), // the map still works without water
+  ]).then(([world, water]) => ({
+    countries: topojson.feature(world, world.objects.countries).features,
+    lakes: water ? topojson.feature(water, water.objects.lakes).features : [],
+    rivers: water ? topojson.feature(water, water.objects.rivers).features : [],
+  }));
   return worldPromise;
 }
 
@@ -72,6 +106,8 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
   const ocean = svg.append('rect').attr('class', 'gt-ocean');
   const zoomLayer = svg.append('g');
   const countriesG = zoomLayer.append('g').attr('class', 'gt-countries');
+  const lakesG = zoomLayer.append('g').attr('class', 'gt-lakes');
+  const riversG = zoomLayer.append('g').attr('class', 'gt-rivers');
   const linesG = svg.append('g').attr('class', 'gt-lines');
   const markersG = svg.append('g').attr('class', 'gt-markers');
 
@@ -80,7 +116,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
   controls.innerHTML = `
     <button type="button" data-z="in" aria-label="Zoom in">+</button>
     <button type="button" data-z="out" aria-label="Zoom out">&minus;</button>
-    <button type="button" data-z="reset" aria-label="Show whole map">${RESET_ICON}</button>`;
+    <button type="button" data-z="reset" aria-label="Back to start view">${RESET_ICON}</button>`;
   container.append(controls);
   controls.addEventListener('click', (e) => {
     const z = e.target.closest('button')?.dataset.z;
@@ -89,7 +125,11 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
     else if (z === 'reset') reset();
   });
 
-  const features = world.features.filter((f) => touchesBox(f, R.keep));
+  const skip = new Set(['010', ...(R.skip ?? [])]); // 010 = Antarctica
+  const wanted = (f) => !skip.has(f.id) && (!R.keep || touchesBox(f, R.keep));
+  const features = world.countries.filter(wanted);
+  const lakes = world.lakes.filter(wanted);
+  const rivers = world.rivers.filter(wanted);
 
   let width = 0;
   let height = 0;
@@ -98,6 +138,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
   let markers = [];
   let lines = [];
   let activeFit = null; // last fitLonLats() call, redone after a resize
+  let home = d3.zoomIdentity; // start view, also used by reset()
 
   const zoom = d3
     .zoom()
@@ -133,15 +174,29 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
       .join('path')
       .attr('class', 'gt-country')
       .attr('d', path);
+    lakesG.selectAll('path').data(lakes).join('path').attr('class', 'gt-lake').attr('d', path);
+    // Big rivers (low Natural Earth rank) are drawn a little wider.
+    riversG
+      .selectAll('path')
+      .data(rivers)
+      .join('path')
+      .attr('class', (d) => `gt-river${d.properties?.r <= 3 ? ' gt-river-big' : ''}`)
+      .attr('d', path);
     zoom.extent([[0, 0], [width, height]]).translateExtent([[0, 0], [width, height]]);
+    const [[bx0, by0], [bx1, by1]] = path.bounds(boundsOutline(R.bounds));
+    const cover = Math.max(width / Math.max(bx1 - bx0, 1), height / Math.max(by1 - by0, 1));
+    const kHome = Math.max(1, Math.min(R.homeMax ?? 1, cover));
+    home = d3.zoomIdentity
+      .translate(width / 2, height / 2)
+      .scale(kHome)
+      .translate(-(bx0 + bx1) / 2, -(by0 + by1) / 2);
     if (activeFit) {
       fitLonLats(activeFit.points, activeFit.opts);
     } else if (prevCenter && prevK > 1) {
       const p = projection(prevCenter);
       transitionTo(d3.zoomIdentity.translate(width / 2, height / 2).scale(prevK).translate(-p[0], -p[1]), 0);
     } else {
-      svg.interrupt();
-      svg.call(zoom.transform, d3.zoomIdentity);
+      transitionTo(home, 0);
     }
   }
 
@@ -263,7 +318,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
     else svg.call(zoom.transform, constrained);
   }
 
-  function fitBox([[x0, y0], [x1, y1]], { padding = 50, maxScale = 8, duration = 750 } = {}) {
+  function fitBox([[x0, y0], [x1, y1]], { padding = 50, maxScale = R.fitMax, duration = 750 } = {}) {
     const bw = Math.max(x1 - x0, 1);
     const bh = Math.max(y1 - y0, 1);
     const k = Math.max(1, Math.min(maxScale, (width - 2 * padding) / bw, (height - 2 * padding) / bh));
@@ -306,7 +361,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
 
   function reset(duration = 500) {
     activeFit = null;
-    transitionTo(d3.zoomIdentity, duration);
+    transitionTo(home, duration);
   }
 
   function destroy() {
@@ -316,5 +371,5 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
     container.classList.remove('gt-map');
   }
 
-  return { setMarkers, setLines, clearOverlay, fitLonLats, zoomTo, highlight, zoomBy, reset, destroy };
+  return { region, setMarkers, setLines, clearOverlay, fitLonLats, zoomTo, highlight, zoomBy, reset, destroy };
 }

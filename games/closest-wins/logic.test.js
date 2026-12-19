@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   newGame, addPlayer, startRound, placePin, waitingFor, timeIsUp, endRound,
-  finishReveal, playAgain, publicState, GRACE_MS,
+  finishReveal, playAgain, publicState, cityPool, GRACE_MS, REGION_IDS,
 } from './logic.js';
+import { REGIONS } from '../../shared/map.js';
 
-const { cities } = JSON.parse(readFileSync(new URL('../../data/cities-europe.json', import.meta.url)));
+const { cities } = JSON.parse(readFileSync(new URL('../../data/cities.json', import.meta.url)));
 const byId = Object.fromEntries(cities.map((c) => [c.id, c]));
 
 function game(settings = { target: 3, timer: 20, level: 'easy' }) {
@@ -24,15 +25,30 @@ function playRound(s, pins) {
   endRound(s, city);
 }
 
-test('city data is valid', () => {
+test('city data is valid and every city is inside its map', () => {
   const ids = new Set();
   for (const c of cities) {
     assert.ok(!ids.has(c.id), `duplicate ${c.id}`);
     ids.add(c.id);
-    assert.ok(c.lat > 34 && c.lat < 71 && c.lon > -25 && c.lon < 41, `${c.id} outside the map`);
     assert.match(c.iso2, /^[A-Z]{2}$/);
     assert.ok(c.level === 'easy' || c.level === 'hard');
+    const [[w, s], [e, n]] = REGIONS[c.region].bounds;
+    const inLon = (c.lon >= w && c.lon <= e) || (c.lon + 360 >= w && c.lon + 360 <= e);
+    assert.ok(inLon && c.lat >= s && c.lat <= n, `${c.id} outside the ${c.region} map`);
   }
+});
+
+test('every region has a city pool for both levels', () => {
+  for (const region of REGION_IDS) {
+    assert.ok(REGIONS[region], `map region ${region}`);
+    const easy = cityPool(cities, 'easy', region);
+    const hard = cityPool(cities, 'hard', region);
+    assert.ok(easy.length >= 10, `${region} easy has ${easy.length}`);
+    assert.ok(hard.length > easy.length);
+    assert.ok(easy.every((c) => c.level === 'easy'));
+    if (region !== 'world') assert.ok(hard.every((c) => c.region === region));
+  }
+  assert.equal(cityPool(cities, 'hard', 'world').length, cities.length);
 });
 
 test('players get unique names and colours, rejoin keeps score', () => {
@@ -109,13 +125,14 @@ test('reaching the target together leads to a tiebreak without points', () => {
 });
 
 test('cities do not repeat until the pool is used up', () => {
-  const s = game({ target: 99, timer: 0, level: 'easy' });
-  const easy = cities.filter((c) => c.level === 'easy').length;
+  const s = game({ target: 99, timer: 0, level: 'easy', region: 'europe' });
+  const easy = cityPool(cities, 'easy', 'europe').length;
   const seen = new Set();
   for (let i = 0; i < easy; i++) {
     startRound(s, cities, 0);
     seen.add(s.round.cityId);
     assert.equal(byId[s.round.cityId].level, 'easy');
+    assert.equal(byId[s.round.cityId].region, 'europe');
   }
   assert.equal(seen.size, easy);
   startRound(s, cities, 0); // pool restarts

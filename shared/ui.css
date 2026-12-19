@@ -12,6 +12,7 @@
   --good: #1f9d6b;
   --bad: #d62839;
   --ocean: #b8dcf5;
+  --water-line: #6fb1e3;
   --land: #f6f1e4;
   --border: #9a8f7a;
   --radius: 16px;
@@ -205,6 +206,25 @@ h3 {
   stroke-width: 0.7px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+.gt-lake {
+  fill: var(--ocean);
+  stroke: var(--water-line);
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.gt-river {
+  fill: none;
+  stroke: var(--water-line);
+  stroke-width: 0.8px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.gt-river-big {
+  stroke-width: 1.3px;
 }
 .gt-line {
   fill: none;

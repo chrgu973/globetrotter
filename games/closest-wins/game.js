@@ -11,7 +11,7 @@
 // host sees exactly what the players see.
 
 import '../../shared/pwa.js';
-import { loadWorld, createMap } from '../../shared/map.js';
+import { loadWorld, createMap, REGIONS } from '../../shared/map.js';
 import { openRoom, randomRoomCode, normalizeRoomCode, isValidRoomCode, deviceId } from '../../shared/room.js';
 import { countryName } from '../../shared/countries.js';
 import { formatKm } from '../../shared/geo.js';
@@ -25,7 +25,7 @@ const SESSION_MAX_AGE = 12 * 3600 * 1000;
 const KEYS = {
   profile: 'globetrotter.profile',
   settings: 'closestwins.settings',
-  practiceLevel: 'closestwins.practiceLevel',
+  practice: 'closestwins.practice',
   host: 'closestwins.host',
   player: 'closestwins.player',
 };
@@ -90,7 +90,7 @@ let world;
 let cities = [];
 let cityById = {};
 const dataReady = Promise.all([
-  fetch(new URL('../../data/cities-europe.json', import.meta.url))
+  fetch(new URL('../../data/cities.json', import.meta.url))
     .then((r) => r.json())
     .then((d) => {
       cities = d.cities;
@@ -135,7 +135,16 @@ const SCREENS = ['menu', 'profile', 'practice', 'lobby', 'play', 'over'];
 function show(name) {
   for (const s of SCREENS) $(`s-${s}`).hidden = s !== name;
   currentScreen = name;
-  if (name === 'play' && !map) map = createMap($('map'), { world, region: 'europe', onTap: onMapTap });
+  if (name === 'play') ensureMap();
+}
+
+/** The map for the current game's region (rebuilt when the host picks another map). */
+function ensureMap() {
+  const region = S.view?.settings.region ?? 'europe';
+  if (map?.region === region) return;
+  map?.destroy();
+  map = createMap($('map'), { world, region, onTap: onMapTap });
+  S.shownRound = S.shownReveal = null; // redraw pins on the new map
 }
 
 const playerById = (id) => S.view?.players.find((p) => p.id === id);
@@ -298,6 +307,7 @@ function loadSettings() {
     target: L.TARGETS.includes(s.target) ? s.target : L.DEFAULT_SETTINGS.target,
     timer: L.TIMERS.includes(s.timer) ? s.timer : L.DEFAULT_SETTINGS.timer,
     level: L.LEVELS.includes(s.level) ? s.level : L.DEFAULT_SETTINGS.level,
+    region: L.REGION_IDS.includes(s.region) ? s.region : L.DEFAULT_SETTINGS.region,
   };
 }
 
@@ -313,6 +323,7 @@ async function startHosting(saved) {
     S.state = L.newGame(loadSettings(), me.id);
   }
   S.state.hostId = me.id;
+  S.state.settings.region ??= 'europe'; // games saved before there were other maps
   L.addPlayer(S.state, me);
   S.room = openRoom({
     game: GAME,
@@ -511,27 +522,30 @@ function connectionStatus(status) {
 
 // --- Practice -------------------------------------------------------------
 
-function practiceLevel() {
-  const l = load(KEYS.practiceLevel);
-  return L.LEVELS.includes(l) ? l : 'easy';
+function practiceSettings() {
+  const s = load(KEYS.practice, {});
+  return {
+    level: L.LEVELS.includes(s.level) ? s.level : 'easy',
+    region: L.REGION_IDS.includes(s.region) ? s.region : 'europe',
+  };
 }
 
+// Europe keeps the key it had before there were other maps.
+const practiceKey = ({ level, region }) =>
+  region === 'europe' ? `closest-wins.practice.${level}` : `closest-wins.practice.${region}.${level}`;
+
 function openPractice() {
-  const level = practiceLevel();
-  $('practice-level').replaceChildren(
-    ...L.LEVELS.map((l) =>
-      el('button', {
-        type: 'button',
-        'aria-pressed': String(l === level),
-        onclick: () => {
-          store(KEYS.practiceLevel, l);
-          openPractice();
-        },
-      }, l === 'easy' ? 'Easy' : 'Hard'),
-    ),
+  const ps = practiceSettings();
+  const set = (key) => (val) => {
+    store(KEYS.practice, { ...ps, [key]: val });
+    openPractice();
+  };
+  $('practice-settings').replaceChildren(
+    mapField(ps.region, set('region'), true),
+    levelField(ps.level, set('level'), true),
   );
-  const best = getBest(`closest-wins.practice.${level}`);
-  $('practice-best').textContent = best === null ? '' : `Your best: ${formatKm(best)} in total`;
+  const best = getBest(practiceKey(ps));
+  $('practice-best').textContent = best === null ? '' : `Your best here: ${formatKm(best)} in total`;
   show('practice');
 }
 
@@ -541,7 +555,7 @@ async function startPractice() {
   await dataReady;
   leaveSession();
   S.mode = 'practice';
-  S.state = L.newGame({ target: Infinity, timer: 0, level: practiceLevel() }, me.id);
+  S.state = L.newGame({ target: Infinity, timer: 0, ...practiceSettings() }, me.id);
   L.addPlayer(S.state, me);
   S.tick = setInterval(tick, 250);
   L.startRound(S.state, cities, Date.now());
@@ -549,10 +563,10 @@ async function startPractice() {
 }
 
 function showPracticeResult() {
-  const level = S.state.settings.level;
+  const key = practiceKey(S.state.settings);
   const total = S.practiceLog.reduce((sum, x) => sum + x.km, 0);
-  const isBest = saveBest(`closest-wins.practice.${level}`, total, { lowerIsBetter: true });
-  const best = getBest(`closest-wins.practice.${level}`);
+  const isBest = saveBest(key, total, { lowerIsBetter: true });
+  const best = getBest(key);
   $('over-hero').textContent = isBest ? '🏆' : '🎯';
   $('over-title').textContent = formatKm(total);
   $('over-sub').textContent = isBest
@@ -672,20 +686,26 @@ function playerRow(p, extra = []) {
   );
 }
 
-function segField(label, options, value, onPick, enabled) {
+function segField(label, options, value, onPick, enabled, cls = 'seg') {
   return el(
     'div',
     { class: 'field' },
     el('span', {}, label),
     el(
       'div',
-      { class: 'seg', role: 'group', 'aria-label': label },
+      { class: cls, role: 'group', 'aria-label': label },
       options.map(([val, text]) =>
         el('button', { type: 'button', 'aria-pressed': String(val === value), disabled: !enabled, onclick: () => onPick(val) }, text),
       ),
     ),
   );
 }
+
+const mapField = (value, onPick, enabled) =>
+  segField('Map', L.REGION_IDS.map((r) => [r, REGIONS[r].name]), value, onPick, enabled, 'seg seg-grid');
+
+const levelField = (value, onPick, enabled) =>
+  segField('Cities', [['easy', 'Easy'], ['hard', 'Hard']], value, onPick, enabled);
 
 function renderLobby() {
   const v = S.view;
@@ -709,9 +729,10 @@ function renderLobby() {
     publish();
   };
   $('lobby-settings').replaceChildren(
+    mapField(v.settings.region ?? 'europe', set('region'), host),
+    levelField(v.settings.level, set('level'), host),
     segField('First to', L.TARGETS.map((t) => [t, `${t} points`]), v.settings.target, set('target'), host),
     segField('Timer', L.TIMERS.map((t) => [t, t ? `${t} s` : 'Off']), v.settings.timer, set('timer'), host),
-    segField('Cities', [['easy', 'Easy'], ['hard', 'Hard']], v.settings.level, set('level'), host),
   );
 
   const start = $('btn-start');
@@ -737,7 +758,8 @@ function renderPlay() {
   const city = cityById[v.phase === 'round' ? r.cityId : rv.cityId];
   if (!city) return;
   $('city-name').textContent = city.name;
-  $('city-country').textContent = countryName(city.iso2);
+  // Hard: no country while pinning (it would be a big hint). Shown at the reveal.
+  $('city-country').textContent = v.phase === 'round' && v.settings.level === 'hard' ? '' : countryName(city.iso2);
   const tiebreak = v.phase === 'round' ? !!v.tiebreak : rv.tiebreak;
   $('round-label').textContent =
     S.mode === 'practice'
@@ -779,7 +801,7 @@ function drawReveal(city, rv) {
   const pins = rv.results.map((x) => ({ id: x.id, kind: 'pin', lonLat: [x.lon, x.lat], color: colorOf(x.id), emoji: avatarOf(x.id) }));
   map.setLines(rv.results.map((x) => ({ from: [x.lon, x.lat], to: answer, color: colorOf(x.id) })));
   map.setMarkers([...pins, { id: 'answer', kind: 'answer', lonLat: answer, label: city.name }]);
-  map.fitLonLats([answer, ...pins.map((p) => p.lonLat)], { padding: 56, maxScale: 6 });
+  map.fitLonLats([answer, ...pins.map((p) => p.lonLat)], { padding: 56 });
 }
 
 function renderScorebar() {

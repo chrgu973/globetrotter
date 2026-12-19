@@ -11,8 +11,8 @@ Primary devices: tablet and mobile (touch first). Desktop must work but is secon
 - Live multiplayer (each player on their own device) uses Supabase Realtime only: broadcast messages and presence, no database tables, nothing stored. Project `globetrotter` (free plan, eu-north-1); URL and publishable key in `shared/config.js` (public by design). The host device owns the game state and broadcasts it; players send their moves to the host. Use `shared/room.js` for every multiplayer game.
 - Vanilla JS (ES modules). D3 v7 + topojson-client + supabase-js (UMD) + qrcode-generator vendored in `/vendor` (no CDN dependency, versions in `vendor/README.md`).
 - Game rules live in a pure `logic.js` per game (no DOM, no network) with `node --test` tests next to it. Run all: `node --test games/`.
-- When adding or changing files, add new ones to `PRECACHE` in `sw.js` and bump its `VERSION`.
-- Map data: Natural Earth via world-atlas (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
+- Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes.
+- Map data: Natural Earth via world-atlas (countries) and Natural Earth lakes + rivers (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
 - Country names: `Intl.DisplayNames('en', {type: 'region'})` from ISO codes.
 - Flags: flag-icons (SVG), vendored. Do not use flag emoji (not rendered on Windows).
 - Highscores and progress in localStorage only. No accounts.
@@ -31,7 +31,7 @@ shared/score.js         highscores in localStorage
 shared/countries.js     country lookup, name matching (fuzzy + aliases)
 shared/pwa.js           registers the service worker (import on every page)
 shared/ui.css           shared styles, touch-first
-data/                   countries TopoJSON, countries.json, cities-europe.json, SOURCES.md
+data/                   countries + water (lakes, rivers) TopoJSON, cities.json, SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flag-icons
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 ```
@@ -76,13 +76,13 @@ One record per country, used by every game:
 - Optional timer, off by default on Easy.
 
 ## Built first: Closest Wins (games/closest-wins/)
-Inspired by the "Närmast vinner" segment in På spåret, in English. A city is named (with its country); every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
+Inspired by the "Närmast vinner" segment in På spåret, in English. A city is named (with its country on Easy; on Hard the country is hidden until the reveal); every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
 - Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
-- Host settings: first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned), cities Easy (capitals + famous) or Hard (+ other big cities).
+- Host settings: map (Europe, Asia, Africa, North America, South America, Oceania, World), cities Easy (capitals + famous) or Hard (+ other big cities, no country shown), first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned).
 - Pins: tap to place or move, then "Lock in". Others' pins stay hidden until the reveal. Reveal: true location, all pins, dashed lines, distances, zoom to fit. Host taps "Next city".
 - Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left.
-- Practice alone: 10 cities, offline, lowest total km saved as highscore per level.
-- Map: Europe now; other regions can be added to `REGIONS` in `shared/map.js` with a matching cities file.
+- Practice alone: choose map and level, 10 cities, offline, lowest total km saved as highscore per map and level.
+- Maps: each region in `REGIONS` (`shared/map.js`) has a projection and bounds; cities carry a `region` field in `data/cities.json`. World asks cities from all regions. Lakes and rivers are drawn on every map (no labels).
 
 ## Games (build in this order)
 1. Find the Country: a country name is shown, tap it on the map. Filter by continent. Correct answer is highlighted after a wrong guess.

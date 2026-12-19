@@ -155,6 +155,15 @@ h1 {
 .player-list li.offline {
   opacity: 0.45;
 }
+/* Many choices (map regions): wrap into rows instead of one cramped line. */
+.seg-grid {
+  flex-wrap: wrap;
+  border-radius: 20px;
+}
+.seg-grid button {
+  flex: 1 1 30%;
+  padding: 0 8px;
+}
 .settings .field > span {
   font-size: 0.95rem;
 }

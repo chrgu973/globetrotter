@@ -1,6 +1,8 @@
 // Service worker: makes Globetrotter work offline after the first visit.
-// Bump VERSION whenever files change, so phones fetch the new ones.
-const VERSION = 'v1';
+// Code is fetched network-first, so updates show up at once when online.
+// Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
+// or when files are added, so phones refresh their offline copy.
+const VERSION = 'v2';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -25,7 +27,8 @@ const PRECACHE = [
   'vendor/supabase.min.js',
   'vendor/qrcode.mjs',
   'data/countries-50m.json',
-  'data/cities-europe.json',
+  'data/cities.json',
+  'data/water-50m.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
   'games/closest-wins/game.css',
@@ -57,21 +60,28 @@ self.addEventListener('fetch', (event) => {
   // Only this site's own files. Supabase (live multiplayer) always goes to the network.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
-    // Pages: network first so updates show up, cache when offline.
+  const scope = new URL(self.registration.scope).pathname;
+  const path = url.pathname.slice(scope.length);
+  const bigAndStable = /^(vendor|data|icons)\//.test(path);
+
+  if (!bigAndStable) {
+    // Pages, code and styles: network first so HTML and JS always match after
+    // an update; the cache is the offline fallback.
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true })),
+        .catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' })),
     );
     return;
   }
 
-  // Everything else: cache first, refresh the cache in the background.
+  // Libraries and map data: cache first, refresh the cache in the background.
   event.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
