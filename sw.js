@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -29,6 +29,7 @@ const PRECACHE = [
   'data/countries-50m.json',
   'data/cities.json',
   'data/water-50m.json',
+  'data/sweden-10m.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
   'games/closest-wins/game.css',

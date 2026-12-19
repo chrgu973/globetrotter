@@ -6,7 +6,7 @@
 //   const world = await loadWorld();   // countries, lakes, rivers
 //   const map = createMap(container, { world, region: 'europe', onTap });
 //   Regions: see REGIONS below (europe, asia, africa, north-america,
-//   south-america, oceania, world).
+//   south-america, oceania, world, sweden).
 //   onTap({ lonLat: [lon, lat], feature })   // a tap, never a pan or pinch
 //   map.setMarkers([...]); map.setLines([...]); map.fitLonLats([...]);
 //   map.highlight(id, style); map.zoomTo(feature); map.reset();
@@ -38,6 +38,8 @@ const miller = () => d3.geoProjection(millerRaw);
 //             the closest view is about the same (~100 km across) everywhere.
 // homeMax:    start view may zoom in up to this much to fill a tall screen
 //             (the world is very wide; on a phone in portrait it would be tiny)
+// detail:     id of a detailed (1:10m) data file in DETAIL, used instead of the
+//             1:50m world for small maps that zoom in far
 export const REGIONS = {
   europe: {
     name: 'Europe',
@@ -60,7 +62,18 @@ export const REGIONS = {
     maxZoom: 400,
     homeMax: 2,
   },
+  sweden: {
+    name: 'Sweden',
+    projection: () => d3.geoTransverseMercator().rotate([-15, 0]),
+    bounds: [[10.5, 55], [24.5, 69.2]],
+    detail: 'sweden',
+    fitMax: 12,
+    maxZoom: 20,
+  },
 };
+
+// Detailed map files (countries, lakes, rivers clipped to the area around one map).
+const DETAIL = { sweden: new URL('../data/sweden-10m.json', import.meta.url) };
 
 const WORLD_URL = new URL('../data/countries-50m.json', import.meta.url);
 const WATER_URL = new URL('../data/water-50m.json', import.meta.url);
@@ -72,15 +85,28 @@ const getJson = (url) =>
     return r.json();
   });
 
-/** Loads the map data once: { countries, lakes, rivers } as GeoJSON feature arrays. */
+const features = (topo, name) => (topo?.objects[name] ? topojson.feature(topo, topo.objects[name]).features : []);
+
+/**
+ * Loads the map data once: { countries, lakes, rivers, detail: { id: {...} } }
+ * as GeoJSON feature arrays. Water and detail files are optional: without
+ * them the map falls back to the 1:50m world.
+ */
 export function loadWorld() {
   worldPromise ??= Promise.all([
     getJson(WORLD_URL),
-    getJson(WATER_URL).catch(() => null), // the map still works without water
-  ]).then(([world, water]) => ({
-    countries: topojson.feature(world, world.objects.countries).features,
-    lakes: water ? topojson.feature(water, water.objects.lakes).features : [],
-    rivers: water ? topojson.feature(water, water.objects.rivers).features : [],
+    getJson(WATER_URL).catch(() => null),
+    ...Object.values(DETAIL).map((url) => getJson(url).catch(() => null)),
+  ]).then(([world, water, ...details]) => ({
+    countries: features(world, 'countries'),
+    lakes: features(water, 'lakes'),
+    rivers: features(water, 'rivers'),
+    detail: Object.fromEntries(
+      Object.keys(DETAIL)
+        .map((id, i) => [id, details[i]])
+        .filter(([, d]) => d)
+        .map(([id, d]) => [id, { countries: features(d, 'countries'), lakes: features(d, 'lakes'), rivers: features(d, 'rivers') }]),
+    ),
   }));
   return worldPromise;
 }
@@ -139,9 +165,10 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
 
   const skip = new Set(['010', ...(R.skip ?? [])]); // 010 = Antarctica
   const wanted = (f) => !skip.has(f.id) && (!R.keep || touchesBox(f, R.keep));
-  const features = world.countries.filter(wanted);
-  const lakes = world.lakes.filter(wanted);
-  const rivers = world.rivers.filter(wanted);
+  const src = (R.detail && world.detail?.[R.detail]) || world;
+  const countries = src.countries.filter(wanted);
+  const lakes = src.lakes.filter(wanted);
+  const rivers = src.rivers.filter(wanted);
 
   let width = 0;
   let height = 0;
@@ -182,7 +209,7 @@ export function createMap(container, { world, region = 'europe', onTap, maxZoom 
     const path = d3.geoPath(projection);
     countriesG
       .selectAll('path')
-      .data(features)
+      .data(countries)
       .join('path')
       .attr('class', 'gt-country')
       .attr('d', path);

@@ -759,7 +759,9 @@ function renderPlay() {
   if (!city) return;
   $('city-name').textContent = city.name;
   // Hard: no country while pinning (it would be a big hint). Shown at the reveal.
-  $('city-country').textContent = v.phase === 'round' && v.settings.level === 'hard' ? '' : countryName(city.iso2);
+  // Swedish towns carry their province, a better hint than "Sweden".
+  const where = city.area ? `${city.area}, ${countryName(city.iso2)}` : countryName(city.iso2);
+  $('city-country').textContent = v.phase === 'round' && v.settings.level === 'hard' ? '' : where;
   const tiebreak = v.phase === 'round' ? !!v.tiebreak : rv.tiebreak;
   $('round-label').textContent =
     S.mode === 'practice'

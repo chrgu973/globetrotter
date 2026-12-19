@@ -12,8 +12,10 @@ export const NAME_MAX = 16;
 export const TARGETS = [3, 5, 7];
 export const TIMERS = [10, 20, 30, 0]; // seconds, 0 = no timer
 export const LEVELS = ['easy', 'hard'];
-// Map regions (shared/map.js REGIONS). "world" asks cities from every region.
-export const REGION_IDS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'world'];
+// Map regions (shared/map.js REGIONS). "world" asks cities from every
+// continent; "sweden" has its own, smaller towns (also with Stockholm etc.).
+export const REGION_IDS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'world', 'sweden'];
+const CONTINENTS = new Set(['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania']);
 export const DEFAULT_SETTINGS = { target: 3, timer: 20, level: 'easy', region: 'europe' };
 
 /** Extra time the host waits after the timer for pins still on their way. */
@@ -62,9 +64,10 @@ export function removePlayer(state, id) {
   state.players = state.players.filter((p) => p.id !== id);
 }
 
-/** Easy: only easy cities. Hard: all of them. Region "world": every region. */
+/** Easy: only easy cities. Hard: all of them. Region "world": every continent. */
 export function cityPool(cities, level, region = 'europe') {
-  return cities.filter((c) => (region === 'world' || c.region === region) && (level === 'hard' || c.level === 'easy'));
+  const inMap = region === 'world' ? (c) => CONTINENTS.has(c.region) : (c) => c.region === region;
+  return cities.filter((c) => inMap(c) && (level === 'hard' || c.level === 'easy'));
 }
 
 /** Starts the next round with a city not asked before in this room. */

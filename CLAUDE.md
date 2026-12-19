@@ -31,7 +31,7 @@ shared/score.js         highscores in localStorage
 shared/countries.js     country lookup, name matching (fuzzy + aliases)
 shared/pwa.js           registers the service worker (import on every page)
 shared/ui.css           shared styles, touch-first
-data/                   countries + water (lakes, rivers) TopoJSON, cities.json, SOURCES.md
+data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), cities.json, SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flag-icons
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 ```
@@ -78,11 +78,11 @@ One record per country, used by every game:
 ## Built first: Closest Wins (games/closest-wins/)
 Inspired by the "Närmast vinner" segment in På spåret, in English. A city is named (with its country on Easy; on Hard the country is hidden until the reveal); every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
 - Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
-- Host settings: map (Europe, Asia, Africa, North America, South America, Oceania, World), cities Easy (capitals + famous) or Hard (+ other big cities, no country shown), first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned).
+- Host settings: map (Europe, Asia, Africa, North America, South America, Oceania, World, Sweden), cities Easy (capitals + famous) or Hard (+ other big cities, no country shown), first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned).
 - Pins: tap to place or move, then "Lock in". Others' pins stay hidden until the reveal. Reveal: true location, all pins, dashed lines, distances, zoom to fit. Host taps "Next city".
 - Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left.
 - Practice alone: choose map and level, 10 cities, offline, lowest total km saved as highscore per map and level.
-- Maps: each region in `REGIONS` (`shared/map.js`) has a projection and bounds; cities carry a `region` field in `data/cities.json`. World asks cities from all regions. Lakes and rivers are drawn on every map (no labels).
+- Maps: each region in `REGIONS` (`shared/map.js`) has a projection and bounds; cities carry a `region` field in `data/cities.json`. World asks cities from all continents. Sweden has its own towns (region `sweden`, with province shown on Easy) and a detailed 1:10m map (`detail` in `REGIONS`). Lakes and rivers are drawn on every map (no labels).
 
 ## Games (build in this order)
 1. Find the Country: a country name is shown, tap it on the map. Filter by continent. Correct answer is highlighted after a wrong guess.

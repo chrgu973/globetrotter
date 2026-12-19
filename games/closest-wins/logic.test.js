@@ -48,7 +48,17 @@ test('every region has a city pool for both levels', () => {
     assert.ok(easy.every((c) => c.level === 'easy'));
     if (region !== 'world') assert.ok(hard.every((c) => c.region === region));
   }
-  assert.equal(cityPool(cities, 'hard', 'world').length, cities.length);
+  // World asks the continents' cities, not the small Swedish towns.
+  const world = cityPool(cities, 'hard', 'world');
+  assert.equal(world.length, cities.filter((c) => c.region !== 'sweden').length);
+  assert.ok(world.every((c) => c.region !== 'sweden'));
+});
+
+test('the Sweden map asks Swedish towns, each with its province', () => {
+  const hard = cityPool(cities, 'hard', 'sweden');
+  assert.ok(hard.length >= 50);
+  assert.ok(hard.every((c) => c.iso2 === 'SE' && c.area));
+  assert.ok(cityPool(cities, 'easy', 'sweden').some((c) => c.name === 'Stockholm'));
 });
 
 test('players get unique names and colours, rejoin keeps score', () => {
