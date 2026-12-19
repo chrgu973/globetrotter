@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1d63c9" />
+    <meta name="description" content="Geography games for curious kids." />
+    <title>Globetrotter</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="shared/ui.css" />
+    <style>
+      body {
+        padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px 32px;
+      }
+      header {
+        text-align: center;
+        margin: 8px 0 20px;
+      }
+      .logo {
+        font-size: 3.4rem;
+        line-height: 1;
+      }
+      h1 {
+        font-size: 2.3rem;
+        margin: 6px 0 2px;
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .tiles {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 140px;
+        padding: 14px 10px;
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--ink);
+        text-decoration: none;
+        text-align: center;
+        box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      a.tile {
+        box-shadow: 0 2px 6px rgb(0 0 0 / 8%), inset 0 0 0 3px var(--primary);
+      }
+      a.tile:active {
+        transform: scale(0.97);
+      }
+      .tile .icon {
+        font-size: 2.6rem;
+        line-height: 1;
+      }
+      .tile .name {
+        font-weight: 800;
+        font-size: 1.1rem;
+        line-height: 1.2;
+      }
+      .tile .desc {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .tile .badge {
+        font-size: 0.75rem;
+        font-weight: 800;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--ink);
+      }
+      .tile.soon {
+        opacity: 0.5;
+        box-shadow: none;
+        border: 2px dashed var(--line);
+      }
+      .tile.soon .badge {
+        background: var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="logo" aria-hidden="true">🌍</div>
+        <h1>Globetrotter</h1>
+        <p>Geography games</p>
+      </header>
+      <ul class="tiles">
+        <li>
+          <a class="tile" href="games/closest-wins/">
+            <span class="icon" aria-hidden="true">📍</span>
+            <span class="name">Closest Wins</span>
+            <span class="desc">Pin the city. Closest gets a point!</span>
+            <span class="badge">Multiplayer</span>
+          </a>
+        </li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🗺️</span><span class="name">Find the Country</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🏙️</span><span class="name">Where Is the City?</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🚩</span><span class="name">Flag Quiz</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🧩</span><span class="name">Guess the Country</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🖼️</span><span class="name">Picture Quiz</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">📊</span><span class="name">Country Ladder</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🌐</span><span class="name">All Countries</span><span class="badge">Coming soon</span></div></li>
+        <li><div class="tile soon"><span class="icon" aria-hidden="true">🏳️</span><span class="name">All Flags</span><span class="badge">Coming soon</span></div></li>
+      </ul>
+    </main>
+    <script type="module" src="shared/pwa.js"></script>
+  </body>
+</html>

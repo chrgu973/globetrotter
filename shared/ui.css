@@ -1,0 +1,315 @@
+/* Globetrotter shared styles. Touch first, portrait first. */
+
+:root {
+  --bg: #eaf3fb;
+  --surface: #ffffff;
+  --ink: #15253a;
+  --muted: #5b6b80;
+  --line: #d3e0ee;
+  --primary: #1d63c9;
+  --primary-ink: #ffffff;
+  --accent: #ffb703;
+  --good: #1f9d6b;
+  --bad: #d62839;
+  --ocean: #b8dcf5;
+  --land: #f6f1e4;
+  --border: #9a8f7a;
+  --radius: 16px;
+  --tap: 52px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  font-size: 18px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0 0 0.4em;
+}
+
+/* --- Buttons ----------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: var(--tap);
+  padding: 0 1.2em;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+.btn:focus {
+  outline: none;
+}
+.btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.btn-secondary {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--primary);
+}
+.btn-big {
+  width: 100%;
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+/* No sticky hover on touch screens. */
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+.icon-btn {
+  width: 48px;
+  height: 48px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.4rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* --- Form fields ------------------------------------------------------- */
+.field {
+  display: block;
+  margin-bottom: 14px;
+}
+.field > span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 1.15rem; /* >= 16px: iOS does not zoom on focus */
+}
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* Segmented choice (radio-like buttons). */
+.seg {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: #dbe7f3;
+  border-radius: 999px;
+}
+.seg button {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 15%);
+}
+.seg button:disabled {
+  cursor: default;
+}
+.seg button:disabled[aria-pressed='false'] {
+  opacity: 0.5;
+}
+
+/* --- Map component (shared/map.js) ------------------------------------ */
+.gt-map {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--ocean);
+}
+.gt-map-svg {
+  display: block;
+  cursor: crosshair;
+}
+.gt-ocean {
+  fill: var(--ocean);
+}
+.gt-country {
+  fill: var(--land);
+  stroke: var(--border);
+  stroke-width: 0.7px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.gt-line {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+.gt-marker {
+  pointer-events: none;
+}
+.gt-marker-inner {
+  animation: gt-drop 0.35s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+@keyframes gt-drop {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}
+.gt-marker-pin path {
+  stroke: #fff;
+  stroke-width: 2px;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%));
+}
+.gt-pin-face {
+  fill: #fff;
+}
+.gt-pin-emoji {
+  font-size: 15px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.gt-answer-ring {
+  fill: rgb(255 255 255 / 85%);
+  stroke: var(--bad);
+  stroke-width: 4px;
+}
+.gt-answer-dot {
+  fill: var(--bad);
+}
+.gt-marker-answer .gt-marker-inner {
+  animation: gt-pop 0.5s ease-out both;
+}
+@keyframes gt-pop {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.3);
+  }
+}
+.gt-marker-label {
+  font-size: 15px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.gt-map-controls {
+  position: absolute;
+  right: calc(8px + var(--safe-right));
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gt-map-controls button {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 92%);
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gt-map-controls button:active {
+  background: #dfe9f5;
+}
+
+/* --- Misc -------------------------------------------------------------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(10px + var(--safe-top));
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: calc(100% - 24px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+[hidden] {
+  display: none !important;
+}

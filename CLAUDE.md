@@ -1,0 +1,122 @@
+# Globetrotter
+
+Repo: `globetrotter`. Live site: https://chrgu973.github.io/globetrotter/
+
+Geography games for a 9-year-old who loves geography.
+UI language: English. Code, comments and docs: English.
+Primary devices: tablet and mobile (touch first). Desktop must work but is secondary.
+
+## Constraints
+- Static site, hosted on GitHub Pages from `main`. No own backend, no build step.
+- Live multiplayer (each player on their own device) uses Supabase Realtime only: broadcast messages and presence, no database tables, nothing stored. Project `globetrotter` (free plan, eu-north-1); URL and publishable key in `shared/config.js` (public by design). The host device owns the game state and broadcasts it; players send their moves to the host. Use `shared/room.js` for every multiplayer game.
+- Vanilla JS (ES modules). D3 v7 + topojson-client + supabase-js (UMD) + qrcode-generator vendored in `/vendor` (no CDN dependency, versions in `vendor/README.md`).
+- Game rules live in a pure `logic.js` per game (no DOM, no network) with `node --test` tests next to it. Run all: `node --test games/`.
+- When adding or changing files, add new ones to `PRECACHE` in `sw.js` and bump its `VERSION`.
+- Map data: Natural Earth via world-atlas (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
+- Country names: `Intl.DisplayNames('en', {type: 'region'})` from ISO codes.
+- Flags: flag-icons (SVG), vendored. Do not use flag emoji (not rendered on Windows).
+- Highscores and progress in localStorage only. No accounts.
+- Snapshot data that changes over time (population etc.) in JSON with source and year noted.
+
+## Project structure
+```
+index.html              hub page with game tiles
+manifest.webmanifest    PWA manifest (relative start_url/scope)
+sw.js                   service worker (offline cache), icons/ app icons
+shared/map.js           reusable map component (all map games use it)
+shared/room.js          live rooms on Supabase Realtime (multiplayer games)
+shared/config.js        Supabase URL + publishable key
+shared/geo.js           haversine distance, km formatting
+shared/score.js         highscores in localStorage
+shared/countries.js     country lookup, name matching (fuzzy + aliases)
+shared/pwa.js           registers the service worker (import on every page)
+shared/ui.css           shared styles, touch-first
+data/                   countries TopoJSON, countries.json, cities-europe.json, SOURCES.md
+vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flag-icons
+games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
+```
+
+## Hosting rules (GitHub Pages project site)
+- The site is served from a sub-path (`https://<user>.github.io/<repo>/`).
+- Use relative paths only (`./data/...`, `../../shared/...`). Never root-absolute paths like `/images/...`.
+- Service worker and manifest must use relative scope and start_url.
+- Images: WebP, max 800 px wide, target under 150 KB each.
+
+## Shared country data (data/countries.json)
+One record per country, used by every game:
+`{ iso2, iso3, name, aliases: [], continent, capital, population, areaKm2, lat, lon }`
+- `name` is the canonical English display name (always show this, never the user's typed input).
+- `aliases` covers common alternatives (e.g. "UAE", "USA", "UK", "Holland", "Czechia"/"Czech Republic").
+- Population and area: snapshot with source and year in `data/SOURCES.md`.
+
+## Mobile and tablet requirements
+- Mobile first, portrait as default layout; landscape must also work.
+- Use `100dvh`, respect safe areas (`env(safe-area-inset-*)`).
+- Tap targets at least 48x48 px. Large, readable fonts.
+- Use Pointer Events, not separate mouse/touch handlers.
+- Viewport: `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no` so only the map zooms, never the page.
+- Disable double-tap zoom and text selection on game areas (`touch-action`, `user-select: none`).
+- Installable as a PWA (manifest + service worker) so it can run from the home screen and offline.
+
+## Map component (shared/map.js)
+- One reusable component used by every map game.
+- Zoom and pan via d3-zoom (pinch, drag, wheel). Must never zoom or scroll the page.
+- Map container: `touch-action: none`.
+- Visible +, - and reset buttons (children may not discover gestures).
+- Distinguish tap from pan: a drag must not register as an answer.
+- Small countries (e.g. Luxembourg, Vatican, Caribbean islands): add enlarged invisible hit areas or circle markers so they can be tapped on a phone.
+- API sketch: `createMap(container, {projection, region, onTap(feature | lonLat)})`, plus `highlight(id, style)`, `zoomTo(feature)`, `reset()`.
+- The map fills all remaining viewport height (flex: 1). In the earlier version the map used about a third of a phone screen and left the rest empty, which is why zooming was needed so often.
+
+## Shared quiz rules (all multiple-choice games)
+- Distractors are not random: pick from the same continent/region, and in harder levels similar shape or similar flag colours. (Earlier version showed Afghanistan next to United States, which is too easy.)
+- Never show two options that are visually identical for the question type (e.g. Indonesia/Monaco flags, Chad/Romania flags, and in grayscale mode any flags that become identical without colour).
+- After an answer: show correct/wrong clearly, highlight the right option, and wait for a "Next" tap (or at least 2 s). Wrong answers are a learning moment and must not flash past.
+- No lingering focus/hover state on the next question's buttons (tap targets on touch must look unselected).
+- Optional timer, off by default on Easy.
+
+## Built first: Closest Wins (games/closest-wins/)
+Inspired by the "Närmast vinner" segment in På spåret, in English. A city is named (with its country); every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
+- Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
+- Host settings: first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned), cities Easy (capitals + famous) or Hard (+ other big cities).
+- Pins: tap to place or move, then "Lock in". Others' pins stay hidden until the reveal. Reveal: true location, all pins, dashed lines, distances, zoom to fit. Host taps "Next city".
+- Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left.
+- Practice alone: 10 cities, offline, lowest total km saved as highscore per level.
+- Map: Europe now; other regions can be added to `REGIONS` in `shared/map.js` with a matching cities file.
+
+## Games (build in this order)
+1. Find the Country: a country name is shown, tap it on the map. Filter by continent. Correct answer is highlighted after a wrong guess.
+2. Where Is the City? (earlier "Place the Capital"): tap where you think a city is. Score by distance (haversine, km). Show the correct location, a line from guess to answer, and zoom to fit both. Regions: Europe, World, Sweden; capitals and other major cities.
+3. Flag Quiz (port of earlier Guess the Flag): modes
+   - Easy: full flag, 6 options.
+   - Hard: full flag, type the name (same fuzzy matching as Picture Quiz).
+   - Zoomed: a cropped part of the flag, 6 options. Pick a crop region that contains a distinguishing feature (not a plain colour field).
+   - Grayscale: flag without colours (CSS `filter: grayscale(1)`), 6 options, applying the identical-options rule above.
+   - Filter by continent.
+3b. Guess the Country (silhouette): the outline of a country is shown, 6 options (Easy) or type the name (Hard). Draw from the same TopoJSON, fitted to the box. Optional hint: small locator globe showing the continent. Later: Worldle-style distance and direction hint after each wrong guess.
+
+4. Picture Quiz (port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country.
+   - Reuse the 123 existing scene images from the old GeoMaster repo. Convert to WebP, rename to neutral ids (e.g. `img-017.webp`) so file names do not reveal the answer; mapping lives in a JSON file.
+   - Easy: 4 multiple-choice options. Medium/Hard: free text with autocomplete from the country list.
+   - Free-text matching: case-insensitive, ignore accents and punctuation, accept aliases, accept small typos (Levenshtein distance 1 for names up to 6 letters, 2 for longer).
+   - Answer reveal always shows the canonical name.
+   - Input and submit button must be fully visible on a 375 px wide screen, and stay visible when the on-screen keyboard is open.
+   - Modes from the old version worth keeping: Training (no score), Single Play, Head to Head (2 players, same device), Time Trial.
+5. Country Ladder (port of the earlier Geoladder, Hitster style): place country cards in the correct order by population or area.
+   - Vertical ladder, not horizontal: lowest at the bottom, highest at the top (label both ends).
+   - Each placed country is a compact row (name, flag, value), about 48-56 px tall, so 10-12 rows fit on a phone in portrait without horizontal scrolling.
+   - Insert by tapping the gap between two rows; gaps get a clear + target of at least 48 px tap height.
+   - The card to place is pinned at the bottom of the screen.
+   - After placing: animate the card into its slot, show clear right/wrong feedback, keep the new row visible (scroll it into view if needed).
+   - Wrong placement: show where it should have gone, then remove it (Hitster rule) or keep it in the correct spot (easy mode).
+   - No decorative phone frame; use the full viewport. Title must never be clipped.
+   - 1 player and 2 players (same device, alternating turns).
+
+6. Practice pages (from the earlier version): "All countries" (browse outlines with names) and "All flags" (browse flags with names). Filter by continent, search box, tap a card to see facts (capital, population, area, location on a small map).
+
+Later candidates: border journey (travel via neighbouring countries), higher or lower (population/area), capitals memory.
+
+## Definition of done per game
+- Playable on a phone in portrait with one hand.
+- Rounds of about 10 questions, score shown at the end, highscore saved.
+- No console errors. Works offline after first load.
