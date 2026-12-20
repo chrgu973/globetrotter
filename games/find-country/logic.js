@@ -6,8 +6,10 @@
 // fastest total time breaks a tie. Solo games can run a stopwatch instead.
 
 import * as R from '../../shared/rounds.js';
+import { countryPool, REGION_IDS } from '../../shared/country-pool.js';
 
 export { AVATARS, COLORS, MAX_PLAYERS, NAME_MAX, cleanName, addPlayer, removePlayer } from '../../shared/players.js';
+export { EASY, REGION_IDS, countryPool } from '../../shared/country-pool.js';
 export { waitingFor, timeIsUp, finishReveal, playAgain, publicState, GRACE_MS } from '../../shared/rounds.js';
 
 export const ROUNDS = 10; // countries per game (fewer if the map has fewer)
@@ -15,33 +17,10 @@ export const TIMERS = [10, 20, 30, 0]; // seconds, 0 = no timer
 // Easy: big, well-known countries. Medium: all countries. Hard: all
 // countries, no borders on the map.
 export const LEVELS = ['easy', 'medium', 'hard'];
-export const REGION_IDS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'world'];
 export const DEFAULT_SETTINGS = { level: 'easy', region: 'europe', timer: 0, clock: false };
 const MAX_MS = 3600 * 1000;
 
 export const showsBorders = (level) => level !== 'hard';
-
-// Big countries that reach well into a neighbouring map are asked there too.
-const ALSO_ON = { europe: ['TR'], asia: ['RU'] };
-
-// Easy: the big and well-known countries of each continent.
-export const EASY = new Set([
-  // Europe
-  'GB', 'IE', 'FR', 'ES', 'PT', 'DE', 'IT', 'NL', 'BE', 'CH', 'AT', 'PL', 'CZ', 'DK', 'NO', 'SE', 'FI', 'IS',
-  'GR', 'UA', 'RU', 'RO', 'HU', 'HR', 'BG', 'TR',
-  // Asia
-  'CN', 'IN', 'JP', 'SA', 'IR', 'IQ', 'AF', 'PK', 'KZ', 'MN', 'TH', 'VN', 'ID', 'PH', 'KR', 'MY', 'MM', 'NP',
-  'IL', 'YE', 'BD', 'LK',
-  // Africa
-  'EG', 'MA', 'DZ', 'LY', 'TN', 'NG', 'ZA', 'KE', 'ET', 'CD', 'MG', 'TZ', 'SD', 'NA', 'AO', 'ML', 'NE', 'TD',
-  'SO', 'GH', 'CM', 'ZM', 'ZW', 'MZ', 'BW',
-  // North America
-  'CA', 'US', 'MX', 'CU', 'JM', 'HT', 'DO', 'GT', 'HN', 'NI', 'CR', 'PA',
-  // South America
-  'BR', 'AR', 'CL', 'PE', 'CO', 'VE', 'BO', 'EC', 'PY', 'UY',
-  // Oceania
-  'AU', 'NZ', 'PG', 'FJ', 'SB', 'VU', 'WS', 'TO',
-]);
 
 /** Settings from storage or an old save, made valid. */
 export function cleanSettings(s = {}) {
@@ -55,12 +34,6 @@ export function cleanSettings(s = {}) {
 
 export function newGame(settings = DEFAULT_SETTINGS, hostId = null) {
   return R.newGame(cleanSettings(settings), hostId);
-}
-
-/** Countries on this map; on Easy only the well-known ones. */
-export function countryPool(countries, level, region) {
-  const onMap = (c) => region === 'world' || c.continent === region || ALSO_ON[region]?.includes(c.iso2);
-  return countries.filter((c) => onMap(c) && (level !== 'easy' || EASY.has(c.iso2)));
 }
 
 /** How many countries one game asks. */

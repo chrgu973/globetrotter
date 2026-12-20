@@ -4,6 +4,7 @@
 // State: { hostId, phase: lobby | round | reveal | over, settings, players,
 //          used: [item ids asked], roundNo, round, reveal, tiebreak, winners }
 // round: { n, itemId, startedAt, durationMs, eligible: [ids], answers: { id: answer } }
+// board: game-specific public data (Country Ladder: everyone's ladder), or null.
 // Each game adds its own startRound (which item to ask) and endRound (scoring).
 
 /** Extra time the host waits after the timer for answers still on their way. */
@@ -21,6 +22,7 @@ export function newGame(settings, hostId = null) {
     reveal: null,
     tiebreak: null, // ids playing the next (or current) tiebreak round
     winners: [],
+    board: null,
   };
 }
 
@@ -118,5 +120,6 @@ export function publicState(state, now) {
     reveal: state.reveal,
     tiebreak: state.tiebreak,
     winners: state.winners,
+    board: state.board ?? null,
   };
 }

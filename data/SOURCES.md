@@ -6,7 +6,7 @@
 | `water-50m.json` | Natural Earth 1:50m `ne_50m_lakes` and `ne_50m_rivers_lake_centerlines` ([natural-earth-vector](https://github.com/nvkelso/natural-earth-vector), `geojson/`) | December 2026 | Public domain |
 | `sweden-10m.json` | Natural Earth 1:10m: admin 0 countries via world-atlas 2.0.2, `ne_10m_lakes`, `ne_10m_rivers_lake_centerlines` | December 2026 | Public domain (Natural Earth), ISC (world-atlas) |
 | `cities.json` | City centre coordinates from OpenStreetMap / GeoNames, rounded to 0.01° (about 1 km) | December 2026 | ODbL (OSM), CC BY 4.0 (GeoNames) |
-| `countries.json` | Natural Earth 1:50m admin 0 countries (`ne_50m_admin_0_countries`, v5) and 1:10m populated places (capitals) | December 2026 | Public domain |
+| `countries.json` | Natural Earth 1:50m admin 0 countries (`ne_50m_admin_0_countries`, v5) and 1:10m populated places (capitals); population: [World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL) `SP.POP.TOTL`; area: CIA World Factbook (final edition, via [factbook.json](https://github.com/factbook/factbook.json)) | December 2026 | Public domain (Natural Earth, Factbook), CC BY 4.0 (World Bank) |
 | `peaks.json` | Compiled by hand from well-known summit coordinates and heights (Wikipedia / GeoNames), rounded to 0.01° | December 2026 | CC BY-SA 4.0 (Wikipedia), CC BY 4.0 (GeoNames) |
 
 ## countries.json
@@ -14,7 +14,8 @@
 `{ iso2, iso3, mapId, name, aliases, continent, capital, population, populationYear, lat, lon }`
 
 - 197 countries: the 193 UN members plus Kosovo, Palestine, Taiwan and Vatican City. `mapId` = the feature id in `countries-50m.json` (Kosovo `XK`).
-- `population` = Natural Earth `POP_EST`, `populationYear` = `POP_YEAR` (2019, two countries 2020). A snapshot, not live data.
+- `population` = World Bank `SP.POP.TOTL`, most recent value (2025), downloaded December 2026. Taiwan and Vatican City are not in the World Bank data: CIA World Factbook estimates (Taiwan 2025, Vatican City 2024). `populationYear` says which year. A snapshot, not live data.
+- `areaKm2` = CIA World Factbook "Area: total" (land + inland water) in km², from the last edition (the Factbook closed in February 2026). Palestine = Gaza Strip + West Bank. Vatican City: 0.44 (the Factbook rounds the total to 0). France includes its overseas regions (643,801). The World Bank "surface area" was not used: for some countries it includes coastal waters (Canada 15.6 million km²).
 - `capital` from Natural Earth populated places (`adm0cap`), with fixes for the official capital: Pretoria, Yamoussoukro, Sucre, Naypyidaw, Andorra la Vella, Copenhagen, Bogotá, Porto-Novo, Astana, Dodoma, Yaren, Ngerulmud, Washington, D.C. Palestine has `null` (disputed).
 - `continent` from Natural Earth, with Seychelles and Mauritius in Africa, Maldives in Asia, Cyprus in Europe.
 - `lat`/`lon` = Natural Earth label point (Kiribati moved to Tarawa so it lies on the Oceania map). Tuvalu has no outline at 1:50m; it is found by its point only.

@@ -1,0 +1,198 @@
+/* Country Ladder: the ladder (highest at the top) and the card to place. */
+
+/* Compact header: what we sort by is in the top line, so more rows fit. */
+#s-play .question {
+  display: none;
+}
+
+.ladder-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 6px calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
+}
+.ladder-end {
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One country: flag, name, value. */
+.rung {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+}
+.reveal .rung {
+  margin: 4px 0;
+}
+.flag {
+  flex: none;
+  width: 36px;
+  height: 27px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%);
+}
+.rung .nm {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rung .val {
+  flex: none;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A gap between two countries: thin, with a 48 px tap area over its neighbours. */
+.gap {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gap::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -19px;
+  bottom: -19px;
+}
+.gap::after {
+  content: '+';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 28px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+.gap:disabled {
+  cursor: default;
+}
+.gap:disabled::after {
+  display: none;
+}
+
+/* The card where I want it (before "Place it here"). */
+.rung.ghost {
+  background: #e3eefc;
+  border: 3px dashed var(--primary);
+  margin: 2px 0;
+}
+.rung.ghost .val {
+  font-size: 1.2rem;
+  color: var(--primary);
+}
+
+/* Reveal */
+.rung.new {
+  animation: drop-in 0.5s ease-out;
+}
+.rung.new.right {
+  background: #e3f6ee;
+  box-shadow: inset 6px 0 0 var(--good), 0 1px 3px rgb(0 0 0 / 10%);
+}
+.rung.new.wrong {
+  background: #fff3d1;
+  box-shadow: inset 6px 0 0 var(--accent), 0 1px 3px rgb(0 0 0 / 10%);
+}
+.rung.new.removed .nm,
+.rung.new.removed .val {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.rung .tag {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.miss {
+  margin: 6px 0;
+  border-top: 3px dashed var(--bad);
+  color: var(--bad);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.6;
+}
+@keyframes drop-in {
+  from {
+    transform: translateY(-14px) scale(1.04);
+    opacity: 0;
+  }
+}
+
+/* The card to place, pinned at the bottom. */
+.place-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: #fff7dd;
+  border: 3px solid var(--accent);
+}
+.place-card .flag {
+  width: 48px;
+  height: 36px;
+}
+.place-card .nm {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.place-card .q {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--muted);
+}
+.place-card + .hint {
+  min-height: 52px;
+}
+.over-flag {
+  width: 30px;
+  height: 22px;
+  margin-right: 8px;
+  vertical-align: middle;
+}

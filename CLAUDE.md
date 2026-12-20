@@ -14,7 +14,7 @@ Primary devices: tablet and mobile (touch first). Desktop must work but is secon
 - Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes. Bump it on every release anyway: `APP_VERSION` in `shared/pwa.js` (shown on the menus) must equal it, so you can see which version a phone runs.
 - Map data: Natural Earth via world-atlas (countries) and Natural Earth lakes + rivers (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
 - Country names: `Intl.DisplayNames('en', {type: 'region'})` from ISO codes.
-- Flags: flag-icons (SVG), vendored. Do not use flag emoji (not rendered on Windows).
+- Flags: flag-icons (SVG, 4x3), vendored as `vendor/flags/4x3/<iso2>.svg` for the 197 countries in `data/countries.json` (add a flag when a country is added). `sw.js` precaches every flag from that list. Do not use flag emoji (not rendered on Windows).
 - Highscores and progress in localStorage only. No accounts.
 - Snapshot data that changes over time (population etc.) in JSON with source and year noted.
 
@@ -36,8 +36,9 @@ shared/party.css        styles for party games
 shared/rounds.js        pure round engine (pick item, answers, reveal, winners, tiebreak); tested via each game's logic.test.js
 shared/players.js       player list, names, avatars, colours (pure)
 shared/dom.js           small DOM helpers ($, el, toast, segmented fields)
+shared/country-pool.js  countries per continent and level (Easy = well-known countries), pure
 data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, SOURCES.md
-vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flag-icons
+vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flags/ (flag-icons)
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 ```
 
@@ -49,11 +50,11 @@ games/<game-name>/      one folder per game (index.html + game.js + logic.js + a
 
 ## Shared country data (data/countries.json)
 One record per country, used by every game:
-`{ iso2, iso3, mapId, name, aliases: [], continent, capital, population, populationYear, lat, lon }`
+`{ iso2, iso3, mapId, name, aliases: [], continent, capital, population, populationYear, areaKm2, lat, lon }`
 - 197 countries. `mapId` is the feature id in the world TopoJSON (`countryLayers` in `shared/map.js` fixes the ids Natural Earth lacks); `lat`/`lon` is a label point inside the country (used for tiny-country tap circles).
 - `name` is the canonical English display name (always show this, never the user's typed input).
 - `aliases` covers common alternatives (e.g. "UAE", "USA", "UK", "Holland", "Czechia"/"Czech Republic").
-- Population: snapshot with source and year in `data/SOURCES.md`. `areaKm2` is not added yet (needed for Country Ladder).
+- Population (World Bank, 2025) and area (CIA World Factbook, total area incl. inland water): snapshots, sources and years in `data/SOURCES.md`.
 
 ## Mobile and tablet requirements
 - Mobile first, portrait as default layout; landscape must also work.
@@ -121,7 +122,9 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
    - Answer reveal always shows the canonical name.
    - Input and submit button must be fully visible on a 375 px wide screen, and stay visible when the on-screen keyboard is open.
    - Modes from the old version worth keeping: Training (no score), Single Play, Head to Head (2 players, same device), Time Trial.
-5. Country Ladder (port of the earlier Geoladder, Hitster style): place country cards in the correct order by population or area.
+5. Country Ladder (games/country-ladder/, built; port of the earlier Geoladder, Hitster style): place country cards in the correct order by population or area. Host or Solo game.
+   - Settings: sort by population or area, countries from a continent or the world, Easy (well-known countries) / Medium (all) / Hard (all, a wrong card is thrown out), timer (hosted).
+   - Everyone starts with the same start card and gets the same card each round, but has their own ladder. Tap a + to preview the card there, then "Place it here". Right = 1 point; after 10 cards most points wins, ties share.
    - Vertical ladder, not horizontal: lowest at the bottom, highest at the top (label both ends).
    - Each placed country is a compact row (name, flag, value), about 48-56 px tall, so 10-12 rows fit on a phone in portrait without horizontal scrolling.
    - Insert by tapping the gap between two rows; gaps get a clear + target of at least 48 px tap height.
@@ -129,7 +132,7 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
    - After placing: animate the card into its slot, show clear right/wrong feedback, keep the new row visible (scroll it into view if needed).
    - Wrong placement: show where it should have gone, then remove it (Hitster rule) or keep it in the correct spot (easy mode).
    - No decorative phone frame; use the full viewport. Title must never be clipped.
-   - 1 player and 2 players (same device, alternating turns).
+   - Hosted on own phones (shared/party.js) instead of 2 players on one device.
 
 6. Practice pages (from the earlier version): "All countries" (browse outlines with names) and "All flags" (browse flags with names). Filter by continent, search box, tap a card to see facts (capital, population, area, location on a small map).
 

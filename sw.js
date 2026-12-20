@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -27,6 +27,7 @@ const PRECACHE = [
   'shared/rounds.js',
   'shared/party.js',
   'shared/party.css',
+  'shared/country-pool.js',
   'vendor/d3.min.js',
   'vendor/topojson-client.min.js',
   'vendor/supabase.min.js',
@@ -45,13 +46,27 @@ const PRECACHE = [
   'games/find-country/index.html',
   'games/find-country/game.js',
   'games/find-country/logic.js',
+  'games/country-ladder/',
+  'games/country-ladder/index.html',
+  'games/country-ladder/game.js',
+  'games/country-ladder/logic.js',
+  'games/country-ladder/ladder.css',
 ];
+
+// Every country's flag (vendor/flags/4x3/<iso2>.svg), from the country list.
+async function precacheFlags(cache) {
+  const res = await cache.match(new URL('data/countries.json', self.registration.scope));
+  const { countries } = await res.json();
+  const urls = countries.map((c) => new URL(`vendor/flags/4x3/${c.iso2.toLowerCase()}.svg`, self.registration.scope));
+  // One missing flag must not stop the app from installing.
+  await Promise.allSettled(urls.map((u) => cache.add(u)));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope))))
+      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope))).then(() => precacheFlags(cache)))
       .then(() => self.skipWaiting()),
   );
 });
