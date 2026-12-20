@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path

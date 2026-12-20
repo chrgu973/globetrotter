@@ -14,7 +14,7 @@
   --ocean: #b8dcf5;
   --water-line: #6fb1e3;
   --land: #f6f1e4;
-  --border: #9a8f7a;
+  --border: #85796a;
   --radius: 16px;
   --tap: 52px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -203,7 +203,7 @@ h3 {
 .gt-country {
   fill: var(--land);
   stroke: var(--border);
-  stroke-width: 0.7px;
+  stroke-width: 1.4px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
