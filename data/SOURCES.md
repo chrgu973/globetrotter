@@ -59,5 +59,5 @@ Picture Quiz scenes: the 123 illustrations from the earlier GeoMaster app (githu
 
 - Converted with sharp: 2048 px JPG/PNG resized to 800 x 800 WebP (quality 72), about 35 KB each, 4.1 MB in all.
 - `id`: `img-001` to `img-123` in a fixed shuffled order, so a file name says nothing about the country.
-- `level`: the old app's difficulty (`easy` 49, `medium` 35, `hard` 39). Easy and Medium games use the easy and medium pictures, Hard uses all.
+- `level`: the old app's difficulty (`easy` 49, `medium` 35, `hard` 39). Easy games use the easy and medium pictures, Medium and Hard use all.
 - One picture per country. "Madagaskar" in the old data is Madagascar (`MG`).

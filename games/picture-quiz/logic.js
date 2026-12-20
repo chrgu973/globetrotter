@@ -1,7 +1,8 @@
 // Picture Quiz: pure game rules (no DOM, no network), so they can be tested
 // in Node. An illustrated scene of a country is shown; guess the country.
-// Easy: pick one of 4 countries. Medium and Hard: type the name (Hard also has
-// the harder pictures). The first answer counts. Hosted: every right answer
+// Easy: the well-known pictures, pick one of 4 countries. Medium: all
+// pictures, pick one of 6. Hard: all pictures, type the name. The first
+// answer counts. Hosted: every right answer
 // gets a point, most points after 10 pictures wins; with a timer the fastest
 // total time breaks a tie. Solo: normal, time trial (10 s a picture) or
 // training (look at every picture, then see the answer; no score).
@@ -16,14 +17,14 @@ export { matchCountries, suggestCountries, normalizeName } from '../../shared/co
 export const ROUNDS = 10; // pictures per game
 export const TIMERS = [10, 20, 30, 0]; // seconds per picture (hosted), 0 = no timer
 export const TRIAL_SECONDS = 10; // solo time trial
-export const OPTIONS = 4; // Easy: answers to pick from
+export const OPTIONS = { easy: 4, medium: 6 }; // answers to pick from (Hard: type)
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const MODES = ['normal', 'trial', 'training']; // solo only
 export const DEFAULT_SETTINGS = { level: 'easy', timer: 0, mode: 'normal' };
 const MAX_MS = 3600 * 1000;
 
-/** Medium and Hard: type the country's name. */
-export const typesAnswer = (level) => level !== 'easy';
+/** Hard: type the country's name. */
+export const typesAnswer = (level) => level === 'hard';
 
 /** Settings from storage or an old save, made valid. */
 export function cleanSettings(s = {}) {
@@ -38,8 +39,8 @@ export function newGame(settings = DEFAULT_SETTINGS, hostId = null) {
   return R.newGame(cleanSettings(settings), hostId);
 }
 
-/** Easy and Medium: the well-known pictures. Hard: all of them. */
-export const picturePool = (pictures, level) => (level === 'hard' ? pictures : pictures.filter((p) => p.level !== 'hard'));
+/** Easy: the well-known pictures. Medium and Hard: all of them. */
+export const picturePool = (pictures, level) => (level === 'easy' ? pictures.filter((p) => p.level !== 'hard') : pictures);
 
 /** How many pictures one game shows (training: all of the level's). */
 export const roundsFor = (pictures, { level, mode }) =>
@@ -55,15 +56,17 @@ const shuffle = (list, random) => {
 };
 
 /**
- * Easy: the right country and 3 others from the same continent, well-known
- * ones first (no Afghanistan next to the United States), in random order.
+ * The right country and others from the same continent (no Afghanistan next
+ * to the United States), in random order. Easy: 4, Medium: 6. The others are
+ * as well-known as the answer where possible: no tiny Caribbean islands next
+ * to Canada, and Montenegro not the only small country among big ones.
  */
-export function optionsFor(iso2, countries, random = Math.random) {
+export function optionsFor(iso2, countries, level = 'easy', random = Math.random) {
   const target = countries.find((c) => c.iso2 === iso2);
   const near = countries.filter((c) => c.iso2 !== iso2 && c.continent === target.continent);
-  const known = shuffle(near.filter((c) => EASY.has(c.iso2)), random);
-  const rest = shuffle(near.filter((c) => !EASY.has(c.iso2)), random);
-  const others = [...known, ...rest].slice(0, OPTIONS - 1).map((c) => c.iso2);
+  const same = near.filter((c) => EASY.has(c.iso2) === EASY.has(iso2));
+  const rest = near.filter((c) => EASY.has(c.iso2) !== EASY.has(iso2));
+  const others = [...shuffle(same, random), ...shuffle(rest, random)].slice(0, OPTIONS[level] - 1).map((c) => c.iso2);
   return shuffle([iso2, ...others], random);
 }
 
@@ -74,7 +77,7 @@ export function startRound(state, pictures, countries, now, random = Math.random
   const pick = R.pickItem(state, picturePool(pictures, level), random);
   R.beginRound(state, pick.id, now);
   // Everyone gets the same options, so they are public (on the board).
-  state.board = { options: typesAnswer(level) ? null : optionsFor(pick.iso2, countries, random) };
+  state.board = { options: typesAnswer(level) ? null : optionsFor(pick.iso2, countries, level, random) };
   return pick;
 }
 

@@ -117,7 +117,8 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
 
 4. Picture Quiz (games/picture-quiz/, built; port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country. Host or Solo game.
    - The 123 scene images from the old GeoMaster repo, as 800 px WebP (about 35 KB each) in `data/pictures/img-001.webp`… with neutral, shuffled ids so file names do not reveal the answer; `data/pictures.json` maps id to country and picture level. The service worker precaches them all (about 4 MB).
-   - Levels: Easy = 4 options (the answer and 3 well-known countries from the same continent), Medium = type the name, from the easy + medium pictures; Hard = type the name, all pictures.
+   - Levels: Easy = the well-known pictures (easy + medium, 84), pick from 4. Medium = all 123 pictures, pick from 6. Hard = all pictures, type the name.
+   - Options: the answer and others from the same continent, as well-known as the answer where possible (big countries next to Canada, small ones next to Montenegro, so the answer is never the odd one out).
    - Typing: suggestion chips while typing (tap one to fill the input, the keyboard stays open). Send accepts a clear country; a name that fits two ("Congo", "Irak") asks "Which one?"; something that is not a country says so and is not sent.
    - Free-text matching (`matchCountries` in `shared/countries.js`): case-insensitive, ignore accents and punctuation, accept aliases, accept small typos (1 for names up to 6 letters, 2 for longer; swapped letters count as one; abbreviations of 3 letters or less must be exact). An exact name wins over a typo of another one (Austria / Australia).
    - The first answer counts. With a timer, a clear name typed but not sent counts when time runs out (as the whole round's time).

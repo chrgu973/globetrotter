@@ -75,9 +75,9 @@ const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
 // --- Settings -----------------------------------------------------------------
 
 const LEVEL_NOTES = {
-  easy: 'Pick the country from 4.',
-  medium: 'Type the country’s name.',
-  hard: 'Type the name. Harder pictures too!',
+  easy: 'Well-known pictures. Pick the country from 4.',
+  medium: 'All pictures. Pick the country from 6.',
+  hard: 'All pictures. Type the country’s name!',
 };
 const levelField = (value, onPick, enabled, note = LEVEL_NOTES[value]) => {
   const f = segField('Level', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], value, onPick, enabled);
@@ -119,7 +119,7 @@ function openSolo() {
   };
   const training = s.mode === 'training';
   $('solo-settings').replaceChildren(
-    levelField(s.level, set('level'), true, training ? (s.level === 'hard' ? 'All pictures.' : 'The well-known pictures.') : undefined),
+    levelField(s.level, set('level'), true, training ? (s.level === 'easy' ? 'The well-known pictures.' : 'All pictures.') : undefined),
     modeField(s.mode, set('mode')),
   );
   const total = totalRounds(s);

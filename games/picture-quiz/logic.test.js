@@ -45,31 +45,42 @@ test('pictures: neutral ids, a known country each, small WebP files', () => {
   }
 });
 
-test('levels: Easy picks from 4, Medium and Hard type; Hard has all pictures', () => {
+test('levels: Easy picks from 4, Medium from 6, Hard types; Medium and Hard have all pictures', () => {
   assert.equal(typesAnswer('easy'), false);
-  assert.equal(typesAnswer('medium'), true);
+  assert.equal(typesAnswer('medium'), false);
+  assert.equal(typesAnswer('hard'), true);
   assert.equal(picturePool(pictures, 'hard').length, 123);
-  assert.equal(picturePool(pictures, 'easy').length, picturePool(pictures, 'medium').length);
+  assert.equal(picturePool(pictures, 'medium').length, 123);
+  assert.equal(picturePool(pictures, 'easy').length, 84);
   assert.ok(picturePool(pictures, 'easy').every((p) => p.level !== 'hard'));
   assert.equal(roundsFor(pictures, { level: 'easy', mode: 'normal' }), ROUNDS);
   assert.equal(roundsFor(pictures, { level: 'hard', mode: 'training' }), 123);
   assert.deepEqual(cleanSettings({ level: 'x', timer: 7, mode: 'y' }), { level: 'easy', timer: 0, mode: 'normal' });
 });
 
-test('Easy options: the answer and 3 others from the same continent, all different', () => {
-  for (const p of pictures) {
-    const opts = optionsFor(p.iso2, countries);
-    assert.equal(opts.length, OPTIONS, p.iso2);
-    assert.equal(new Set(opts).size, OPTIONS);
-    assert.ok(opts.includes(p.iso2));
-    for (const o of opts) assert.equal(byIso[o].continent, byIso[p.iso2].continent, `${o} next to ${p.iso2}`);
+test('options: the answer and others from the same continent, all different (Easy 4, Medium 6)', async () => {
+  for (const level of ['easy', 'medium']) {
+    for (const p of pictures) {
+      const opts = optionsFor(p.iso2, countries, level);
+      assert.equal(opts.length, OPTIONS[level], `${level} ${p.iso2}`);
+      assert.equal(new Set(opts).size, OPTIONS[level]);
+      assert.ok(opts.includes(p.iso2));
+      for (const o of opts) assert.equal(byIso[o].continent, byIso[p.iso2].continent, `${o} next to ${p.iso2}`);
+    }
   }
+  // As well-known as the answer: no small country alone among big ones.
+  const { EASY } = await import('../../shared/country-pool.js');
+  assert.ok(optionsFor('ME', countries, 'medium').every((o) => !EASY.has(o)), 'Montenegro among small countries');
+  assert.ok(optionsFor('CA', countries, 'medium').every((o) => EASY.has(o)), 'Canada among big countries');
   const s = game();
   startRound(s, pictures, countries, 0);
-  assert.equal(publicState(s, 0).board.options.length, OPTIONS); // everyone sees the same options
+  assert.equal(publicState(s, 0).board.options.length, 4); // everyone sees the same options
   const m = game({ level: 'medium' });
   startRound(m, pictures, countries, 0);
-  assert.equal(m.board.options, null);
+  assert.equal(m.board.options.length, 6);
+  const h = game({ level: 'hard' });
+  startRound(h, pictures, countries, 0);
+  assert.equal(h.board.options, null);
 });
 
 test('typed names: case, accents, aliases and small typos', () => {
@@ -123,7 +134,7 @@ test('hosted: a point for every right answer, most points win', () => {
 });
 
 test('hosted with a timer: the fastest total time breaks a tie', () => {
-  const s = game({ level: 'medium', timer: 10 });
+  const s = game({ level: 'hard', timer: 10 });
   for (let i = 0; i < ROUNDS; i++) {
     if (i) finishReveal(s);
     playRound(s, ['a', 'b'], ROUNDS, { a: 3000, b: 2000 });
