@@ -10,8 +10,8 @@ Primary devices: tablet and mobile (touch first). Desktop must work but is secon
 - Static site, hosted on GitHub Pages from `main`. No own backend, no build step.
 - Live multiplayer (each player on their own device) uses Supabase Realtime only: broadcast messages and presence, no database tables, nothing stored. Project `globetrotter` (free plan, eu-north-1); URL and publishable key in `shared/config.js` (public by design). The host device owns the game state and broadcasts it; players send their moves to the host. Use `shared/room.js` for every multiplayer game.
 - Vanilla JS (ES modules). D3 v7 + topojson-client + supabase-js (UMD) + qrcode-generator vendored in `/vendor` (no CDN dependency, versions in `vendor/README.md`).
-- Game rules live in a pure `logic.js` per game (no DOM, no network) with `node --test` tests next to it. Run all: `node --test games/`.
-- Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes. Bump it on every release anyway: `APP_VERSION` in `shared/pwa.js` (shown on the menus) must equal it, so you can see which version a phone runs.
+- Game rules live in a pure `logic.js` per game (no DOM, no network) with `node --test` tests next to it. Run all: `node --test games/ shared/`.
+- Service worker: code (HTML/JS/CSS) is network-first, `vendor/`, `data/` and `icons/` are cache-first. Add new files to `PRECACHE` in `sw.js` and bump `VERSION` when files are added or anything in `vendor/`, `data/` or `icons/` changes. Bump it on every release anyway: `APP_VERSION` in `shared/pwa.js` (shown on the start page) must equal it, so you can see which version a phone runs.
 - Map data: Natural Earth via world-atlas (countries) and Natural Earth lakes + rivers (TopoJSON), vendored in `/data`. No tile servers, no labels on game maps (labels give away answers).
 - Country names: `Intl.DisplayNames('en', {type: 'region'})` from ISO codes.
 - Flags: flag-icons (SVG, 4x3), vendored as `vendor/flags/4x3/<iso2>.svg` for the 197 countries in `data/countries.json` (add a flag when a country is added). `sw.js` precaches every flag from that list. Do not use flag emoji (not rendered on Windows).
@@ -20,7 +20,7 @@ Primary devices: tablet and mobile (touch first). Desktop must work but is secon
 
 ## Project structure
 ```
-index.html              hub page with game tiles
+index.html, hub.js      start page: Host / Join / Solo first, then the game
 manifest.webmanifest    PWA manifest (relative start_url/scope)
 sw.js                   service worker (offline cache), icons/ app icons
 shared/map.js           reusable map component (all map games use it)
@@ -31,7 +31,8 @@ shared/score.js         highscores in localStorage
 shared/countries.js     country names, typed-name matching (matchCountries, suggestCountries: fuzzy + aliases)
 shared/pwa.js           registers the service worker (import on every page)
 shared/ui.css           shared styles, touch-first
-shared/party.js         host / join / solo shell for round-based multiplayer games (menu, lobby, timer, scorebar, results)
+shared/party.js         host / join / solo shell for round-based multiplayer games (lobby, change game, timer, scorebar, results)
+shared/games.js         the list of games (start page, "Change game"), hubUrl / gameUrl
 shared/party.css        styles for party games
 shared/rounds.js        pure round engine (pick item, answers, reveal, winners, tiebreak); tested via each game's logic.test.js
 shared/players.js       player list, names, avatars, colours (pure)
@@ -87,9 +88,11 @@ One record per country, used by every game:
 - Optional timer, off by default on Easy.
 
 ## Party games (host or solo)
-Map games are played either as a hosted game (every player on their own phone) or as a "Solo game". Never call it "practice" in the UI. `shared/party.js` provides the menu, profile, lobby, timer, scorebar and results; each game supplies its rules (`logic.js`), settings fields and play screen.
-- Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
-- Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left. A round ends when the timer runs out or every connected player has locked in.
+Games are played either as a hosted game (every player on their own phone) or as a "Solo game". Never call it "practice" in the UI. `shared/party.js` provides the lobby, "Change game", timer, scorebar and results; each game supplies its rules (`logic.js`), settings fields and play screen.
+- The start page (`index.html` + `hub.js`) is the only menu: Host a game / Join a game / Solo game first, then the game. Name and animal are picked there. It opens a game page with `?host=CODE`, `?join=CODE` or no parameter (the game's solo setup, "‹ All games" goes back). The URL stays, so a reload carries on.
+- Host a game: a 4-letter room code + QR code (join link: the start page with `?room=CODE`); the host also plays. Others join with code, name and an animal avatar; the start page finds the host's game (`findRoom`, the host's presence carries the game). No shared screen.
+- A room outlives a game: Realtime channel `room:CODE`, not per game. The host can "Change game" in the lobby and after a game; ✕ during a game brings everyone back to the lobby. Every phone follows the host to the new game page (a `switch` message, plus the host's presence and the `game` in its state for phones that missed it), with the same code, players and colours (`globetrotter.room` in localStorage) and new scores.
+- Robustness: host state saved in localStorage (a reload continues); the start page offers "Continue hosting" / "Rejoin room"; players send a heartbeat so the host does not wait for players who left. A round ends when the timer runs out or every connected player has locked in.
 - Answers: each game decides. Closest Wins: tap to place or move the pin, then "Lock in" (when the timer runs out, the pin counts where it is). Find the Country: the first tap is the answer (no Lock in: on Hard a highlighted guess would show the borders). Others' answers stay hidden until the reveal. Host taps "Next".
 - Solo game: no timer, 10 questions, offline, best result saved per map and level.
 

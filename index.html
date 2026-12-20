@@ -10,149 +10,114 @@
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="stylesheet" href="shared/ui.css" />
+    <link rel="stylesheet" href="shared/party.css" />
     <style>
-      body {
-        padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-      }
-      main {
-        max-width: 760px;
-        margin: 0 auto;
-        padding: 20px 16px 32px;
-      }
-      header {
-        text-align: center;
-        margin: 8px 0 20px;
-      }
-      .logo {
-        font-size: 3.4rem;
-        line-height: 1;
-      }
-      h1 {
-        font-size: 2.3rem;
-        margin: 6px 0 2px;
-      }
-      header p {
-        margin: 0;
-        color: var(--muted);
-      }
-      .tiles {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 12px;
-      }
-      .tile {
-        position: relative;
+      .modes {
         display: flex;
         flex-direction: column;
+        gap: 12px;
+      }
+      .mode {
+        display: grid;
+        grid-template-columns: 56px 1fr;
         align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 140px;
-        padding: 14px 10px;
+        column-gap: 12px;
+        min-height: 80px;
+        padding: 12px 16px;
         border-radius: var(--radius);
         background: var(--surface);
         color: var(--ink);
         text-decoration: none;
-        text-align: center;
-        box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+        box-shadow: 0 2px 6px rgb(0 0 0 / 8%), inset 0 0 0 3px var(--primary);
         touch-action: manipulation;
         user-select: none;
         -webkit-user-select: none;
       }
-      a.tile {
-        box-shadow: 0 2px 6px rgb(0 0 0 / 8%), inset 0 0 0 3px var(--primary);
+      .mode:active {
+        transform: scale(0.98);
       }
-      a.tile:active {
-        transform: scale(0.97);
-      }
-      .tile .icon {
+      .mode .icon {
+        grid-row: span 2;
         font-size: 2.6rem;
         line-height: 1;
+        text-align: center;
       }
-      .tile .name {
+      .mode .name {
         font-weight: 800;
-        font-size: 1.1rem;
-        line-height: 1.2;
+        font-size: 1.25rem;
       }
-      .tile .desc {
-        font-size: 0.85rem;
+      .mode .desc {
         color: var(--muted);
+        font-size: 0.95rem;
       }
-      .tile .badge {
-        font-size: 0.75rem;
-        font-weight: 800;
-        padding: 2px 10px;
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--ink);
-      }
-      .tile.soon {
-        opacity: 0.5;
-        box-shadow: none;
-        border: 2px dashed var(--line);
-      }
-      .tile.soon .badge {
-        background: var(--line);
+      #s-solo .form-body,
+      #s-pick .form-body {
+        max-width: 760px;
       }
     </style>
+    <script src="vendor/supabase.min.js"></script>
+    <script type="module" src="shared/pwa.js"></script>
+    <script type="module" src="hub.js"></script>
   </head>
   <body>
-    <main>
-      <header>
-        <div class="logo" aria-hidden="true">🌍</div>
+    <!-- Start: how to play -->
+    <section class="screen screen-form" id="s-home">
+      <div class="form-body">
+        <div class="hero" aria-hidden="true">🌍</div>
         <h1>Globetrotter</h1>
-        <p>Geography games</p>
-      </header>
-      <ul class="tiles">
-        <li>
-          <a class="tile" href="games/closest-wins/">
-            <span class="icon" aria-hidden="true">📍</span>
-            <span class="name">Closest Wins</span>
-            <span class="desc">Pin the city or the peak. Closest gets a point!</span>
-            <span class="badge">Multiplayer</span>
-          </a>
-        </li>
-        <li>
-          <a class="tile" href="games/find-country/">
-            <span class="icon" aria-hidden="true">🗺️</span>
-            <span class="name">Find the Country</span>
-            <span class="desc">A country is named. Tap it on the map!</span>
-            <span class="badge">Solo or multiplayer</span>
-          </a>
-        </li>
-        <li>
-          <a class="tile" href="games/country-ladder/">
-            <span class="icon" aria-hidden="true">📊</span>
-            <span class="name">Country Ladder</span>
-            <span class="desc">Most people? Biggest? Put the countries in order!</span>
-            <span class="badge">Solo or multiplayer</span>
-          </a>
-        </li>
-        <li>
-          <a class="tile" href="games/picture-quiz/">
-            <span class="icon" aria-hidden="true">🖼️</span>
-            <span class="name">Picture Quiz</span>
-            <span class="desc">Look at the picture. Which country is it?</span>
-            <span class="badge">Solo or multiplayer</span>
-          </a>
-        </li>
-        <li>
-          <a class="tile" href="games/flag-quiz/">
-            <span class="icon" aria-hidden="true">🚩</span>
-            <span class="name">Flag Quiz</span>
-            <span class="desc">Whose flag is it? Whole, zoomed in or without colours!</span>
-            <span class="badge">Solo or multiplayer</span>
-          </a>
-        </li>
-        <li><div class="tile soon"><span class="icon" aria-hidden="true">🧩</span><span class="name">Guess the Country</span><span class="badge">Coming soon</span></div></li>
-        <li><div class="tile soon"><span class="icon" aria-hidden="true">🌐</span><span class="name">All Countries</span><span class="badge">Coming soon</span></div></li>
-        <li><div class="tile soon"><span class="icon" aria-hidden="true">🏳️</span><span class="name">All Flags</span><span class="badge">Coming soon</span></div></li>
-      </ul>
-      <p class="version" data-app-version></p>
-    </main>
-    <script type="module" src="shared/pwa.js"></script>
+        <p class="lead">Geography games</p>
+        <div id="resume" class="stack"></div>
+        <nav class="modes">
+          <a class="mode" href="#host"><span class="icon" aria-hidden="true">📡</span><span class="name">Host a game</span><span class="desc">Everyone plays on their own phone</span></a>
+          <a class="mode" href="#join"><span class="icon" aria-hidden="true">🙋</span><span class="name">Join a game</span><span class="desc">Type the room code from the host</span></a>
+          <a class="mode" href="#solo"><span class="icon" aria-hidden="true">🎮</span><span class="name">Solo game</span><span class="desc">Play on your own</span></a>
+        </nav>
+        <p class="version" data-app-version></p>
+      </div>
+    </section>
+
+    <!-- Solo: pick a game -->
+    <section class="screen screen-form" id="s-solo" hidden>
+      <header class="bar"><a class="btn btn-quiet" href="#">‹ Back</a></header>
+      <div class="form-body">
+        <h2>Solo game</h2>
+        <p class="lead">Pick a game.</p>
+        <div id="solo-games"></div>
+      </div>
+    </section>
+
+    <!-- Name and animal (host and join) -->
+    <section class="screen screen-form" id="s-profile" hidden>
+      <header class="bar"><a class="btn btn-quiet" href="#">‹ Back</a></header>
+      <form class="form-body" id="profile-form" novalidate>
+        <h2 id="profile-title">Join a game</h2>
+        <label class="field" id="code-field">
+          <span>Room code</span>
+          <input class="input input-code" id="in-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
+        </label>
+        <label class="field">
+          <span>Your name</span>
+          <input class="input" id="in-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Name" />
+        </label>
+        <div class="field">
+          <span>Pick an animal</span>
+          <div class="avatar-grid" id="avatar-grid"></div>
+        </div>
+        <p class="error" id="profile-error" role="alert"></p>
+        <button class="btn btn-primary btn-big" type="submit" id="btn-profile-go">Join</button>
+      </form>
+    </section>
+
+    <!-- Host: pick a game -->
+    <section class="screen screen-form" id="s-pick" hidden>
+      <header class="bar"><a class="btn btn-quiet" href="#host">‹ Back</a></header>
+      <div class="form-body">
+        <h2>Host a game</h2>
+        <p class="lead">Pick a game. You can change it later, everyone stays in the room.</p>
+        <div id="host-games"></div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" hidden></div>
   </body>
 </html>

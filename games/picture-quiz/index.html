@@ -16,50 +16,11 @@
     <script type="module" src="game.js"></script>
   </head>
   <body>
-    <!-- Menu -->
-    <section class="screen screen-form" id="s-menu">
-      <header class="bar"><a class="btn btn-quiet" href="../../">‹ All games</a></header>
-      <div class="form-body">
-        <div class="hero" aria-hidden="true">🖼️</div>
-        <h1>Picture Quiz</h1>
-        <p class="lead">Look at the picture. Which country is it? Play alone, or host a game where everyone plays on their own phone.</p>
-        <div id="resume" class="stack"></div>
-        <div class="stack">
-          <button class="btn btn-primary btn-big" type="button" data-go="host">Host a game</button>
-          <button class="btn btn-primary btn-big" type="button" data-go="join">Join a game</button>
-          <button class="btn btn-secondary btn-big" type="button" data-go="solo">Solo game</button>
-        </div>
-        <p class="version" data-app-version></p>
-      </div>
-    </section>
-
-    <!-- Name and avatar (host and join) -->
-    <section class="screen screen-form" id="s-profile" hidden>
-      <header class="bar"><button class="btn btn-quiet" type="button" data-go="menu">‹ Back</button></header>
-      <form class="form-body" id="profile-form" novalidate>
-        <h2 id="profile-title">Join a game</h2>
-        <label class="field" id="code-field">
-          <span>Room code</span>
-          <input class="input input-code" id="in-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
-        </label>
-        <label class="field">
-          <span>Your name</span>
-          <input class="input" id="in-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Name" />
-        </label>
-        <div class="field">
-          <span>Pick an animal</span>
-          <div class="avatar-grid" id="avatar-grid"></div>
-        </div>
-        <p class="error" id="profile-error" role="alert"></p>
-        <button class="btn btn-primary btn-big" type="submit" id="btn-profile-go">Join</button>
-      </form>
-    </section>
-
     <!-- Solo game setup -->
     <section class="screen screen-form" id="s-solo" hidden>
-      <header class="bar"><button class="btn btn-quiet" type="button" data-go="menu">‹ Back</button></header>
+      <header class="bar"><a class="btn btn-quiet" href="../../#solo">‹ All games</a></header>
       <div class="form-body">
-        <h2>Solo game</h2>
+        <h2 class="solo-title">🖼️ Picture Quiz</h2>
         <p class="lead" id="solo-lead">10 pictures. How many can you guess?</p>
         <div class="settings" id="solo-settings"></div>
         <p class="muted" id="solo-best"></p>
@@ -71,6 +32,7 @@
     <section class="screen screen-form" id="s-lobby" hidden>
       <header class="bar"><button class="btn btn-quiet" type="button" data-action="leave">‹ Leave</button></header>
       <div class="form-body">
+        <div class="lobby-game" id="lobby-game"></div>
         <div class="room-card">
           <div class="room-label">Room code</div>
           <div class="room-code" id="lobby-code">····</div>

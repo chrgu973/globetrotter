@@ -34,3 +34,21 @@ export function addPlayer(state, { id, name, avatar }) {
 export function removePlayer(state, id) {
   state.players = state.players.filter((p) => p.id !== id);
 }
+
+/**
+ * A new game in the same room: the players of the last game, in the same
+ * order, with their colours, and no points. Bad records are skipped.
+ */
+export function carryPlayers(state, players) {
+  for (const p of Array.isArray(players) ? players : []) {
+    if (!p || typeof p.id !== 'string' || state.players.some((q) => q.id === p.id)) continue;
+    if (!addPlayer(state, p)) break;
+    const added = state.players.at(-1);
+    if (Number.isInteger(p.color) && p.color >= 0 && p.color < COLORS.length && !state.players.some((q) => q !== added && q.color === p.color)) {
+      added.color = p.color;
+    }
+  }
+}
+
+/** What carryPlayers needs. */
+export const playerCards = (state) => state.players.map(({ id, name, avatar, color }) => ({ id, name, avatar, color }));

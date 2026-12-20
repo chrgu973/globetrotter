@@ -188,7 +188,7 @@ function showSoloResult() {
       ),
     ),
   );
-  $('over-actions').replaceChildren(bigButton('Play again', startSolo), bigButton('Menu', () => party.showMenu(), 'btn-secondary'));
+  $('over-actions').replaceChildren(bigButton('Play again', startSolo), bigButton('Change settings', () => party.showMenu(), 'btn-secondary'));
   party.show('over');
 }
 

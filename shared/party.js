@@ -10,9 +10,18 @@
 // Every mode renders from the same public state (rounds.publicState), so the
 // host sees exactly what the players see.
 //
-// The page needs the screens s-menu, s-profile, s-lobby, s-play, s-over (see
+// The start page (index.html, hub.js) is the menu: Host, Join or Solo first,
+// then the game. It opens a game page with
+//   ?host=CODE  host room CODE (a new game, or the saved one after a reload)
+//   ?join=CODE  join room CODE (name and animal from the start page)
+//   (nothing)   the game's solo setup
+// A room outlives a game: the host can change the game (lobby or game over),
+// and every player's phone follows it to the new game page, with the same room
+// code, players and colours (the player list is kept in loadRoom/saveRoom).
+//
+// The page needs the screens s-solo, s-lobby, s-play, s-over (see
 // games/closest-wins/index.html for the markup and ids) and a #toast. Buttons
-// with data-go="menu|host|join|solo" and data-action="leave" are wired here.
+// with data-action="leave" are wired here.
 //
 // const party = createParty({
 //   game: 'closest-wins',          // room channel name
@@ -26,7 +35,7 @@
 //   loadSettings(saved),           // -> clean host settings
 //   fixSettings(settings),         // optional: after the host changed one
 //   settingsFields({ settings, set, enabled }), // -> lobby setting elements
-//   openSolo(),                    // shows the game's solo setup screen
+//   openSolo(),                    // shows the game's solo setup screen (also party.showMenu())
 //   soloDone(state), onSoloDone(), // solo end and result screen
 //   soloChip(),                    // text in the score bar in a solo game
 //   renderPlay(),                  // play screen (round and reveal)
@@ -39,13 +48,13 @@
 // });
 // party.start();
 
-import { openRoom, randomRoomCode, normalizeRoomCode, isValidRoomCode, deviceId } from './room.js';
-import { AVATARS, COLORS, cleanName, addPlayer, removePlayer } from './players.js';
+import { openRoom, normalizeRoomCode, isValidRoomCode, deviceId, loadRoom, saveRoom, ROOM_MAX_AGE } from './room.js';
+import { AVATARS, COLORS, cleanName, addPlayer, removePlayer, carryPlayers, playerCards } from './players.js';
 import { waitingFor, timeIsUp, submitAnswer, publicState, finishReveal, playAgain } from './rounds.js';
 import { $, el, load, store, toast, hideToast, hint, bigButton } from './dom.js';
+import { gameById, gameTiles, gameUrl, hubUrl } from './games.js';
 import qrcode from '../vendor/qrcode.mjs';
 
-const SESSION_MAX_AGE = 12 * 3600 * 1000;
 const SAVE_VERSION = 2; // saved host games from older versions are not resumed
 // Presence can lag behind for a moment, so the host also counts anyone it
 // heard from recently (players send "here" every few seconds).
@@ -56,13 +65,12 @@ export function createParty(cfg) {
     profile: 'globetrotter.profile',
     settings: `${cfg.key}.settings`,
     host: `${cfg.key}.host`,
-    player: `${cfg.key}.player`,
   };
 
   const profile = load(KEYS.profile, {});
   const me = {
     id: deviceId(),
-    name: typeof profile.name === 'string' ? profile.name : '',
+    name: cleanName(profile.name),
     avatar: Number.isInteger(profile.avatar) ? profile.avatar : Math.floor(Math.random() * AVATARS.length),
   };
 
@@ -88,14 +96,14 @@ export function createParty(cfg) {
       lastHere: 0,
       lastSeen: {}, // host: id -> Date.now() of the last message from that player
       onlineKey: '', // host: who is online, to redraw when it changes
+      leaving: false, // on the way to another page: ignore the room
     };
   }
   let S = freshSession();
   let currentScreen = null;
 
-  const SCREENS = [...document.querySelectorAll('section.screen')].map((s) => s.id.slice(2));
   function show(name) {
-    for (const s of SCREENS) $(`s-${s}`).hidden = s !== name;
+    for (const s of document.querySelectorAll('section.screen')) s.hidden = s.id !== `s-${name}`;
     currentScreen = name;
     cfg.onShow?.(name);
   }
@@ -147,127 +155,116 @@ export function createParty(cfg) {
     if (S.mode === 'player') hello(true); // the phone may have slept: ask for the latest state
   });
 
-  // --- Menu -------------------------------------------------------------------
+  // --- Leaving -----------------------------------------------------------------
 
+  /** Solo: back to this game's solo setup. */
   function showMenu() {
     leaveSession();
-    const box = $('resume');
-    box.replaceChildren();
-    const h = load(KEYS.host);
-    if (h?.v === SAVE_VERSION && h.code && h.state && Date.now() - h.savedAt < SESSION_MAX_AGE) {
-      box.append(bigButton(`Continue hosting room ${h.code}`, () => startHosting(h)));
-    }
-    const p = load(KEYS.player);
-    if (p?.code && me.name && Date.now() - p.savedAt < SESSION_MAX_AGE) {
-      box.append(bigButton(`Rejoin room ${p.code}`, () => joinRoom(p.code)));
-    }
-    show('menu');
+    cfg.openSolo();
+  }
+
+  /** To another page (the start page or another game). */
+  function goTo(url) {
+    leaveSession();
+    S.leaving = true;
+    location.href = url;
   }
 
   document.addEventListener('click', (e) => {
-    const go = e.target.closest('[data-go]')?.dataset.go;
-    if (go === 'menu') showMenu();
-    else if (go === 'host') openProfile('host');
-    else if (go === 'join') openProfile('join');
-    else if (go === 'solo') cfg.openSolo();
     if (e.target.closest('[data-action="leave"]')) confirmLeave();
   });
 
   function confirmLeave() {
+    const others = S.view?.players.length > 1;
     if (S.mode === 'host') {
-      const others = S.view?.players.length > 1;
+      const playing = S.state?.phase === 'round' || S.state?.phase === 'reveal';
+      if (playing) {
+        // Everyone stays in the room: back to the lobby (another game, other settings).
+        if (others && !confirm('Stop this game? Everyone goes back to the lobby.')) return;
+        clearTimeout(S.endTimer);
+        S.endTimer = null;
+        playAgain(S.state);
+        return publish();
+      }
       if (others && !confirm('End the game for everyone?')) return;
       S.room?.send('closed', {});
       store(KEYS.host, null);
+      saveRoom(null);
+      goTo(hubUrl());
     } else if (S.mode === 'player') {
       if (S.view && S.view.phase !== 'lobby' && !confirm('Leave the game?')) return;
-      S.room?.send('leave', { id: me.id });
-      store(KEYS.player, null);
+      S.room?.send('leave', { id: me.id, game: cfg.game });
+      saveRoom(null);
+      goTo(hubUrl());
     } else if (S.mode === 'solo' && currentScreen === 'play') {
-      if (!confirm('Stop this game?')) return;
+      if (confirm('Stop this game?')) showMenu();
+    } else {
+      showMenu();
     }
-    showMenu();
   }
 
-  // --- Name and avatar ------------------------------------------------------
+  // --- Change game (host) ------------------------------------------------------
 
-  let profileKind = 'join';
+  const pickScreen = el(
+    'section',
+    { class: 'screen screen-form', id: 's-pick', hidden: true },
+    el('header', { class: 'bar' }, el('button', { class: 'btn btn-quiet', type: 'button', onclick: closePick }, '‹ Back')),
+    el('div', { class: 'form-body' }, el('h2', {}, 'Change game'), el('p', { class: 'lead', id: 'pick-lead' }), el('div', { id: 'pick-games' })),
+  );
+  document.body.append(pickScreen);
 
-  function openProfile(kind, code = '') {
-    profileKind = kind;
-    $('profile-title').textContent = kind === 'host' ? 'Host a game' : 'Join a game';
-    $('code-field').hidden = kind === 'host';
-    if (code) $('in-code').value = code;
-    $('in-name').value = me.name;
-    setJoining(false);
-    profileError('');
-    renderAvatarGrid();
-    show('profile');
+  function closePick() {
+    show(S.view?.phase === 'over' ? 'over' : 'lobby');
+    render();
   }
 
-  function renderAvatarGrid() {
-    $('avatar-grid').replaceChildren(
-      ...AVATARS.map((a, i) =>
-        el('button', {
-          type: 'button',
-          'aria-pressed': String(i === me.avatar),
-          'aria-label': `Animal ${i + 1}`,
-          onclick: () => {
-            me.avatar = i;
-            renderAvatarGrid();
-          },
-        }, a),
-      ),
-    );
+  function openPick() {
+    $('pick-lead').textContent = `Everyone in room ${S.code} moves to the new game.`;
+    $('pick-games').replaceChildren(gameTiles({ current: cfg.game, onPick: (g) => switchGame(g.id) }));
+    show('pick');
   }
 
-  function profileError(message) {
-    $('profile-error').textContent = message;
+  async function switchGame(id) {
+    if (S.mode !== 'host' || !gameById(id) || id === cfg.game) return;
+    const { room, code } = S;
+    saveRoom({ role: 'host', code, game: id, players: playerCards(S.state) });
+    store(KEYS.host, null); // coming back to this game later starts a new one
+    S.leaving = true;
+    // Tell the players (a message, and the host's presence for phones that miss it).
+    const timeout = new Promise((r) => setTimeout(r, 1000));
+    await Promise.race([room.setPresence({ id: me.id, role: 'host', game: id }).catch(() => {}), timeout]);
+    room.send('switch', { game: id });
+    await new Promise((r) => setTimeout(r, 400)); // let the message go out
+    goTo(gameUrl(id, `?host=${code}`));
   }
 
-  function setJoining(busy) {
-    const b = $('btn-profile-go');
-    b.disabled = busy;
-    b.textContent = busy ? 'Joining…' : profileKind === 'host' ? 'Create room' : 'Join';
+  /** Player: the host is playing another game now. */
+  function followHost(game) {
+    if (S.leaving || !gameById(game) || game === cfg.game) return;
+    saveRoom({ role: 'player', code: S.code, game });
+    goTo(gameUrl(game, `?join=${S.code}`));
   }
-
-  $('in-code').addEventListener('input', (e) => {
-    const v = normalizeRoomCode(e.target.value);
-    if (v !== e.target.value) e.target.value = v;
-  });
-
-  $('profile-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = cleanName($('in-name').value);
-    if (!name) return profileError('Type your name first.');
-    me.name = name;
-    store(KEYS.profile, { name: me.name, avatar: me.avatar });
-    document.activeElement?.blur(); // closes the on-screen keyboard
-    if (profileKind === 'host') return startHosting(null);
-    const code = normalizeRoomCode($('in-code').value);
-    if (!isValidRoomCode(code)) return profileError('The room code is 4 letters.');
-    joinRoom(code);
-  });
 
   // --- Host -------------------------------------------------------------------
 
-  async function startHosting(saved) {
+  async function startHosting(code) {
     await cfg.ready;
     leaveSession();
     S.mode = 'host';
-    if (saved) {
-      S.code = saved.code;
-      S.state = saved.state;
+    S.code = code;
+    const saved = load(KEYS.host);
+    if (saved?.v === SAVE_VERSION && saved.code === code && saved.state && Date.now() - saved.savedAt < ROOM_MAX_AGE) {
+      S.state = saved.state; // a reload: carry on
     } else {
-      S.code = randomRoomCode();
       S.state = cfg.newGame(cfg.loadSettings(load(KEYS.settings, {})), me.id);
+      const room = loadRoom();
+      if (room?.role === 'host' && room.code === code) carryPlayers(S.state, room.players);
     }
     S.state.hostId = me.id;
     addPlayer(S.state, me);
     S.room = openRoom({
-      game: cfg.game,
       code: S.code,
-      presence: { id: me.id, role: 'host' },
+      presence: { id: me.id, role: 'host', game: cfg.game },
       onMessage: hostMessage,
       onPresence: hostPresence,
       onStatus: (status) => {
@@ -282,20 +279,28 @@ export function createParty(cfg) {
 
   /** Host and solo: derive the public state, broadcast it and render it. */
   function publish() {
-    S.view = structuredClone(publicState(S.state, Date.now()));
+    if (S.leaving) return; // changing the game: this page's state is done
+    S.view = { ...structuredClone(publicState(S.state, Date.now())), game: cfg.game };
     if (S.mode === 'host') {
       S.room?.send('state', S.view);
       store(KEYS.host, { v: SAVE_VERSION, code: S.code, state: S.state, savedAt: Date.now() });
+      saveRoom({ role: 'host', code: S.code, game: cfg.game, players: playerCards(S.state) });
     }
     syncDeadline();
     render();
   }
 
   function hostMessage(type, d) {
-    if (!d || typeof d.id !== 'string' || d.id === me.id) return;
+    if (S.leaving || !d || typeof d.id !== 'string' || d.id === me.id) return;
     const st = S.state;
     const wasOnline = isOnline(d.id);
     S.lastSeen[d.id] = Date.now();
+    if (d.game !== cfg.game) {
+      // A phone still on the last game's page: tell it where the game is now.
+      S.room.send('switch', { game: cfg.game });
+      if (!wasOnline) render();
+      return;
+    }
     if (type === 'here') {
       if (!wasOnline) render();
     } else if (type === 'hello') {
@@ -371,7 +376,7 @@ export function createParty(cfg) {
       resendAnswerIfNeeded();
       if (S.view && Date.now() - S.lastHere > 5000) {
         S.lastHere = Date.now();
-        S.room?.send('here', { id: me.id });
+        S.room?.send('here', { id: me.id, game: cfg.game });
       }
     }
     updateTimer();
@@ -382,12 +387,9 @@ export function createParty(cfg) {
   async function joinRoom(code) {
     await cfg.ready;
     leaveSession();
-    if (!me.name) return openProfile('join', code);
     S.mode = 'player';
     S.code = code;
-    if (currentScreen === 'profile') setJoining(true);
     S.room = openRoom({
-      game: cfg.game,
       code,
       presence: { id: me.id, role: 'player' },
       onMessage: playerMessage,
@@ -398,48 +400,51 @@ export function createParty(cfg) {
       },
     });
     S.tick = setInterval(tick, 250);
+    // Generous: after "Change game" the host's phone may still be loading the new game.
     S.joinTimer = setTimeout(() => {
       if (S.view) return;
-      leaveSession();
-      openProfile('join', code);
-      profileError(`No game found with code ${code}. Check the code, and that the host has the game open.`);
-    }, 9000);
+      saveRoom(null);
+      goTo(hubUrl(`?room=${code}&msg=notfound`));
+    }, 20000);
   }
 
   function hello(force = false) {
     if (!force && Date.now() - S.lastHello < 2000) return;
     S.lastHello = Date.now();
-    S.room?.send('hello', { id: me.id, name: me.name, avatar: me.avatar });
+    S.room?.send('hello', { id: me.id, name: me.name, avatar: me.avatar, game: cfg.game });
   }
 
   function playerMessage(type, d) {
-    if (type === 'state') {
+    if (S.leaving) return;
+    if (type === 'switch') {
+      followHost(d?.game);
+    } else if (type === 'state') {
       if (!d || !Array.isArray(d.players) || typeof d.phase !== 'string') return;
+      if (d.game !== cfg.game) return followHost(d.game);
       const first = !S.view;
       S.view = d;
       clearTimeout(S.joinTimer);
       if (first) requestWakeLock();
-      store(KEYS.player, { code: S.code, savedAt: Date.now() });
+      saveRoom({ role: 'player', code: S.code, game: cfg.game });
       if (!d.players.some((p) => p.id === me.id)) hello();
       syncDeadline();
       resendAnswerIfNeeded();
       render();
     } else if (type === 'full' && d?.id === me.id) {
-      const code = S.code;
-      leaveSession();
-      store(KEYS.player, null);
-      openProfile('join', code);
-      profileError('Sorry, that room is full.');
+      saveRoom(null);
+      goTo(hubUrl(`?room=${S.code}&msg=full`));
     } else if (type === 'closed') {
-      store(KEYS.player, null);
-      showMenu();
-      toast('The host ended the game.');
+      saveRoom(null);
+      goTo(hubUrl('?msg=ended'));
     }
   }
 
   function playerPresence(list) {
+    if (S.leaving) return;
     S.present = list;
-    const hostHere = list.some((p) => p.role === 'host');
+    const host = list.find((p) => p.role === 'host');
+    if (host?.game && host.game !== cfg.game) return followHost(host.game);
+    const hostHere = !!host;
     if (hostHere && !S.hostSeen) hello(true); // the host is (back) online: get the state
     S.hostSeen = hostHere;
     clearTimeout(S.hostGoneTimer);
@@ -461,7 +466,7 @@ export function createParty(cfg) {
     if (S.view?.phase !== 'round' || !r || !a || a.n !== r.n || !a.sent || r.locked.includes(me.id)) return;
     if (Date.now() - a.sentAt < 2000) return;
     a.sentAt = Date.now();
-    S.room?.send('answer', { id: me.id, n: r.n, value: a.value });
+    S.room?.send('answer', { id: me.id, n: r.n, value: a.value, game: cfg.game });
   }
 
   function connectionStatus(status) {
@@ -515,7 +520,7 @@ export function createParty(cfg) {
     a.sent = true;
     a.sentAt = Date.now();
     if (S.mode === 'player') {
-      S.room?.send('answer', { id: me.id, n: r.n, value: a.value });
+      S.room?.send('answer', { id: me.id, n: r.n, value: a.value, game: cfg.game });
       render();
     } else {
       submitAnswer(S.state, me.id, r.n, a.value, cfg.validAnswer);
@@ -560,6 +565,8 @@ export function createParty(cfg) {
   function render() {
     const v = S.view;
     if (!v || !S.mode) return;
+    // The host is picking another game: stay there (players may join meanwhile).
+    if (currentScreen === 'pick' && (v.phase === 'lobby' || v.phase === 'over') && S.mode === 'host') return;
     if (v.phase === 'lobby') {
       // Round numbers restart in a new game: forget the last game's rounds.
       S.answer = null;
@@ -577,9 +584,7 @@ export function createParty(cfg) {
     }
   }
 
-  function joinUrl() {
-    return `${location.origin}${location.pathname}?room=${S.code}`;
-  }
+  const joinUrl = () => hubUrl(`?room=${S.code}`);
 
   function qrSvg(text) {
     const qr = qrcode(0, 'M');
@@ -613,8 +618,14 @@ export function createParty(cfg) {
       qrBox.dataset.code = S.code;
     }
     $('lobby-hint').textContent = host
-      ? `Scan the QR code, or open ${cfg.title}, tap "Join a game" and type the code.`
+      ? 'Scan the QR code, or open Globetrotter, tap "Join a game" and type the code.'
       : 'You are in! The host starts the game.';
+    const g = gameById(cfg.game);
+    $('lobby-game').replaceChildren(
+      el('span', { class: 'lg-icon', 'aria-hidden': 'true' }, g.icon),
+      el('span', { class: 'lg-name' }, g.name),
+      host ? el('button', { class: 'btn btn-secondary', type: 'button', id: 'btn-change-game', onclick: openPick }, 'Change game') : null,
+    );
     $('lobby-count').textContent = `(${v.players.length})`;
     $('lobby-players').replaceChildren(...v.players.map((p) => playerRow(p)));
 
@@ -698,21 +709,28 @@ export function createParty(cfg) {
               playAgain(S.state);
               publish();
             }),
+            bigButton('Change game', openPick, 'btn-secondary'),
             el('button', { class: 'btn btn-secondary btn-big', type: 'button', 'data-action': 'leave' }, 'End game'),
           ]
         : [hint('Waiting for the host…'), el('button', { class: 'btn btn-secondary btn-big', type: 'button', 'data-action': 'leave' }, 'Leave')]),
     );
   }
 
-  /** Opens the join screen for ?room=CODE links, else the menu. */
+  /** ?host=CODE hosts, ?join=CODE joins, else the solo setup. The URL stays, so a reload carries on. */
   function start() {
-    const roomParam = normalizeRoomCode(new URLSearchParams(location.search).get('room'));
-    if (isValidRoomCode(roomParam)) {
-      history.replaceState(null, '', location.pathname);
-      openProfile('join', roomParam);
-    } else {
-      showMenu();
-    }
+    const q = new URLSearchParams(location.search);
+    const code = (key) => {
+      const c = normalizeRoomCode(q.get(key));
+      return isValidRoomCode(c) ? c : null;
+    };
+    const room = code('room'); // join links from older versions
+    if (room) return location.replace(hubUrl(`?room=${room}`));
+    const host = code('host');
+    const join = code('join');
+    if ((host || join) && !me.name) return location.replace(hubUrl(host ? '#host' : `?room=${join}`));
+    if (host) startHosting(host);
+    else if (join) joinRoom(join);
+    else showMenu();
   }
 
   return {

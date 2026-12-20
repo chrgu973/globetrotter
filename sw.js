@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -10,6 +10,7 @@ const CACHE = `globetrotter-${VERSION}`;
 const PRECACHE = [
   './',
   'index.html',
+  'hub.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
@@ -27,6 +28,7 @@ const PRECACHE = [
   'shared/rounds.js',
   'shared/party.js',
   'shared/party.css',
+  'shared/games.js',
   'shared/country-pool.js',
   'shared/quiz.js',
   'shared/quiz-game.js',
