@@ -621,11 +621,16 @@ export function createParty(cfg) {
       ? 'Scan the QR code, or open Globetrotter, tap "Join a game" and type the code.'
       : 'You are in! The host starts the game.';
     const g = gameById(cfg.game);
-    $('lobby-game').replaceChildren(
-      el('span', { class: 'lg-icon', 'aria-hidden': 'true' }, g.icon),
-      el('span', { class: 'lg-name' }, g.name),
-      host ? el('button', { class: 'btn btn-secondary', type: 'button', id: 'btn-change-game', onclick: openPick }, 'Change game') : null,
-    );
+    const row = $('lobby-game');
+    // Built once, so a tap on "Change game" is not lost when the lobby redraws.
+    if (row.dataset.host !== String(host)) {
+      row.dataset.host = String(host);
+      row.replaceChildren(
+        el('span', { class: 'lg-icon', 'aria-hidden': 'true' }, g.icon),
+        el('span', { class: 'lg-name' }, g.name),
+        host ? el('button', { class: 'btn btn-secondary', type: 'button', id: 'btn-change-game', onclick: openPick }, 'Change game') : null,
+      );
+    }
     $('lobby-count').textContent = `(${v.players.length})`;
     $('lobby-players').replaceChildren(...v.players.map((p) => playerRow(p)));
 
