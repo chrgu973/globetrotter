@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   newGame, addPlayer, startRound, answer, endRound, finishReveal, playAgain, publicState,
   countryPool, roundsFor, cleanSettings, showsBorders, EASY, REGION_IDS, LEVELS, ROUNDS,
+  validAnswer, compareFn, soloRank, fromSoloRank,
 } from './logic.js';
 import { REGIONS } from '../../shared/map.js';
 
@@ -72,8 +73,8 @@ test('pools: Easy is the well-known countries, Medium and Hard all of them', () 
 
 test('levels: no borders only on Hard; settings are cleaned', () => {
   assert.deepEqual(LEVELS.map(showsBorders), [true, true, false]);
-  assert.deepEqual(cleanSettings({ level: 'x', region: 'mars', timer: 7 }), { level: 'easy', region: 'europe', timer: 0 });
-  assert.deepEqual(cleanSettings({ level: 'hard', region: 'world', timer: 20 }), { level: 'hard', region: 'world', timer: 20 });
+  assert.deepEqual(cleanSettings({ level: 'x', region: 'mars', timer: 7, clock: 'yes' }), { level: 'easy', region: 'europe', timer: 0, clock: false });
+  assert.deepEqual(cleanSettings({ level: 'hard', region: 'world', timer: 20, clock: true }), { level: 'hard', region: 'world', timer: 20, clock: true });
 });
 
 test('every right answer gets a point; answers are hidden while playing', () => {
@@ -123,4 +124,44 @@ test('countries do not repeat within a game', () => {
   }
   assert.equal(seen.size, 12);
   assert.ok([...seen].every((iso) => byIso[iso].continent === 'south-america'));
+});
+
+test('timed games: answer times add up, a missed answer counts the whole round, fastest wins a tie', () => {
+  const s = game({ level: 'easy', region: 'europe', timer: 10 });
+  const round = (times, right) => {
+    startRound(s, countries, 0);
+    const c = byIso[s.round.itemId];
+    for (const [id, ms] of Object.entries(times)) answer(s, id, s.round.n, right.includes(id) ? c.mapId : '999', c.lat, c.lon, ms);
+    endRound(s, c, 2);
+  };
+  round({ a: 4000, b: 2500 }, ['a', 'b']);
+  assert.deepEqual(s.reveal.results.map((x) => x.ms), [4000, 2500]);
+  finishReveal(s);
+  round({ a: 3000, b: 99999 }, ['a', 'b']); // b's time is capped at the timer
+  assert.deepEqual(s.players.map((p) => [p.score, p.timeMs]), [[2, 7000], [2, 12500]]);
+  assert.deepEqual(s.winners, ['a']);
+  assert.deepEqual([...s.players].sort(compareFn(s.settings)).map((p) => p.id), ['a', 'b']);
+
+  playAgain(s);
+  round({ a: 1000 }, ['a']); // b does not answer: 10 s
+  assert.deepEqual(s.players.map((p) => p.timeMs), [1000, 10000]);
+
+  // Without a timer, a tie is shared.
+  const t = game();
+  startRound(t, countries, 0);
+  const c = byIso[t.round.itemId];
+  answer(t, 'a', 1, c.mapId, c.lat, c.lon, 900);
+  answer(t, 'b', 1, c.mapId, c.lat, c.lon, 5000);
+  endRound(t, c, 1);
+  assert.deepEqual(t.winners, ['a', 'b']);
+
+  assert.equal(validAnswer({ mapId: 'x', lat: 0, lon: 0, ms: -1 }), false);
+  assert.equal(validAnswer({ mapId: 'x', lat: 0, lon: 0 }), true); // older phones send no time
+});
+
+test('solo best: more right first, then less time', () => {
+  assert.ok(soloRank(8, 60000) > soloRank(7, 1000));
+  assert.ok(soloRank(8, 50000) > soloRank(8, 60000));
+  assert.deepEqual(fromSoloRank(soloRank(8, 61300)), { score: 8, ms: 61300 });
+  assert.deepEqual(fromSoloRank(soloRank(10, 0)), { score: 10, ms: 0 });
 });

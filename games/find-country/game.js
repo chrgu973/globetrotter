@@ -1,5 +1,7 @@
 // Find the Country: a country is named, tap it on the map. Alone, or hosted
-// with everyone on their own phone (every right answer gets a point).
+// with everyone on their own phone (every right answer gets a point). The
+// first tap is the answer. Timer (hosted): every answer's time counts, the
+// fastest total breaks a tie. Stopwatch (solo): total time to the end.
 // Hosting, joining and solo games: shared/party.js. Rules: logic.js.
 
 import '../../shared/pwa.js';
@@ -46,7 +48,8 @@ let mapKey = null;
 let shownRound = null;
 let shownReveal = null;
 let selectedId = null;
-let soloLog = []; // [{ name, picked, correct }]
+let roundShownAt = 0; // performance.now() when this round's question appeared here
+let soloLog = []; // [{ name, picked, correct, ms }]
 
 const party = createParty({
   game: 'find-country',
@@ -62,7 +65,7 @@ const party = createParty({
   settingsFields: ({ settings: s, set, enabled }) => [
     mapField(s.region, set('region'), enabled),
     levelField(s.level, set('level'), enabled),
-    segField('Timer', L.TIMERS.map((t) => [t, t ? `${t} s` : 'Off']), s.timer, set('timer'), enabled),
+    timerField(s.timer, set('timer'), enabled),
   ],
   openSolo,
   soloDone: (state) => state.roundNo >= totalRounds(state.settings),
@@ -75,8 +78,27 @@ const party = createParty({
     map?.clearOverlay();
     map?.clearHighlights();
   },
-  overSubtitle: (v) => `${totalRounds(v.settings)} countries · most right answers wins`,
+  overSubtitle: (v) =>
+    `${totalRounds(v.settings)} countries · most right answers wins` + (L.isTimed(v.settings) ? ', fastest on a tie' : ''),
+  clockText: () => (party.mode === 'solo' && party.view?.settings.clock ? `⏱️ ${clock(soloTime())}` : null),
+  scoreText: (p) => (L.isTimed(party.view.settings) ? `${p.score} · ${secs(p.timeMs ?? 0)}` : String(p.score)),
+  compare: (a, b) => L.compareFn(party.view.settings)(a, b),
 });
+
+/** 4.2 s */
+const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+/** 1:05.3 (or 42.0 s) */
+const clock = (ms) => {
+  const m = Math.floor(ms / 60000);
+  const s = ((ms % 60000) / 1000).toFixed(1);
+  return m ? `${m}:${s.padStart(4, '0')}` : `${s} s`;
+};
+/** Solo stopwatch: time on the questions so far, the open one included. */
+function soloTime() {
+  const done = soloLog.reduce((t, x) => t + x.ms, 0);
+  const open = party.view?.phase === 'round' && !party.isLocked() ? performance.now() - roundShownAt : 0;
+  return done + open;
+}
 
 /** The map for the current game (rebuilt when the host picks another map or level). */
 function ensureMap() {
@@ -112,10 +134,23 @@ const levelField = (value, onPick, enabled) => {
   return f;
 };
 
+const timerField = (value, onPick, enabled) => {
+  const f = segField('Timer', L.TIMERS.map((t) => [t, t ? `${t} s` : 'Off']), value, onPick, enabled);
+  if (value) f.append(el('p', { class: 'muted small field-note' }, 'Everyone’s time counts: the fastest wins a tie.'));
+  return f;
+};
+
 // --- Solo game ----------------------------------------------------------------
 
 const soloSettings = () => L.cleanSettings(load(SOLO_KEY, {}));
-const bestKey = ({ region, level }) => `find-country.${region}.${level}`;
+const bestKey = ({ region, level, clock }) => `find-country.${region}.${level}${clock ? '.clock' : ''}`;
+function bestText(s, total) {
+  const best = getBest(bestKey(s));
+  if (best === null) return '';
+  if (!s.clock) return `Your best here: ${best} of ${total}`;
+  const b = L.fromSoloRank(best);
+  return `Your best here: ${b.score} of ${total} in ${clock(b.ms)}`;
+}
 
 function openSolo() {
   const s = soloSettings();
@@ -123,11 +158,16 @@ function openSolo() {
     store(SOLO_KEY, L.cleanSettings({ ...s, [key]: val }));
     openSolo();
   };
-  $('solo-settings').replaceChildren(mapField(s.region, set('region'), true), levelField(s.level, set('level'), true));
+  $('solo-settings').replaceChildren(
+    mapField(s.region, set('region'), true),
+    levelField(s.level, set('level'), true),
+    segField('Stopwatch', [[false, 'Off'], [true, '⏱️ On']], s.clock, set('clock')),
+  );
   const total = totalRounds(s);
-  $('solo-lead').textContent = `${total} countries. How many can you find?`;
-  const best = getBest(bestKey(s));
-  $('solo-best').textContent = best === null ? '' : `Your best here: ${best} of ${total}`;
+  $('solo-lead').textContent = s.clock
+    ? `${total} countries. Find them as fast as you can!`
+    : `${total} countries. How many can you find?`;
+  $('solo-best').textContent = bestText(s, total);
   party.show('solo');
 }
 
@@ -141,19 +181,20 @@ function showSoloResult() {
   const settings = party.state.settings;
   const total = totalRounds(settings);
   const score = soloLog.filter((x) => x.correct).length;
-  const isBest = saveBest(bestKey(settings), score);
-  const best = getBest(bestKey(settings));
+  const time = soloLog.reduce((t, x) => t + x.ms, 0);
+  const isBest = saveBest(bestKey(settings), settings.clock ? L.soloRank(score, time) : score);
   $('over-hero').textContent = score === total ? '🏆' : isBest ? '🌟' : '🗺️';
   $('over-title').textContent = `${score} of ${total}`;
+  const timeText = settings.clock ? `Time: ${clock(time)}. ` : '';
   $('over-sub').textContent =
-    score === total ? 'All of them! Amazing!' : isBest ? 'New best!' : `Your best here: ${best} of ${total}`;
+    timeText + (isBest ? 'New best!' : score === total ? 'All of them! Amazing!' : bestText(settings, total));
   $('over-list').replaceChildren(
     ...soloLog.map((x) =>
       el(
         'li',
         { class: x.correct ? 'right' : 'wrong' },
         el('span', { class: 'nm' }, x.name),
-        el('span', { class: 'score' }, x.correct ? '✓' : `✗ ${x.picked}`),
+        el('span', { class: 'score' }, (x.correct ? '✓' : `✗ ${x.picked}`) + (settings.clock ? ` · ${secs(x.ms)}` : '')),
       ),
     ),
   );
@@ -169,9 +210,12 @@ function onMapTap({ lonLat, feature }) {
     toast("That's the sea. Tap a country!", 1500);
     return;
   }
-  party.setAnswer({ mapId: feature.id, lat: lonLat[1], lon: lonLat[0] });
+  // The first tap is the answer: no changing your mind after seeing it.
+  const ms = Math.round(performance.now() - roundShownAt);
+  if (!party.setAnswer({ mapId: feature.id, lat: lonLat[1], lon: lonLat[0], ms })) return;
   showSelection();
-  renderBottom();
+  party.lockIn();
+  if (party.mode !== 'solo') renderBottom();
 }
 
 /** My picked country, coloured while the round is on. */
@@ -198,6 +242,7 @@ function renderPlay() {
 
   if (v.phase === 'round' && shownRound !== n) {
     shownRound = n;
+    roundShownAt = performance.now();
     selectedId = null;
     map.clearHighlights();
     map.clearOverlay();
@@ -207,7 +252,9 @@ function renderPlay() {
   if (v.phase === 'reveal' && shownReveal !== n) {
     shownReveal = n;
     const mine = rv.results.find((x) => x.id === party.me.id);
-    if (party.mode === 'solo') soloLog.push({ name: country.name, picked: pickedName(mine?.mapId), correct: !!mine?.correct });
+    if (party.mode === 'solo') {
+      soloLog.push({ name: country.name, picked: pickedName(mine?.mapId), correct: !!mine?.correct, ms: mine?.ms ?? 0 });
+    }
     drawReveal(country, rv, mine);
   }
   renderBottom();
@@ -238,13 +285,11 @@ function renderBottom() {
     if (party.isLocked()) {
       const locked = new Set([...r.locked, party.me.id]);
       const left = r.eligible.filter((id) => !locked.has(id) && party.isOnline(id)).length;
-      items.push(hint(left ? `✅ Locked in! Waiting for ${left} more…` : '✅ Locked in!', 'ok'));
+      items.push(hint(left ? `👍 Answer sent! Waiting for ${left} more…` : '👍 Answer sent!', 'ok'));
     } else if (party.timeUp) {
       items.push(hint("⏰ Time's up!"));
-    } else if (!party.myAnswer()) {
-      items.push(hint(`Tap ${country.name} on the map`));
     } else {
-      items.push(bigButton('✅ Lock in', () => party.lockIn()));
+      items.push(hint(`Tap ${country.name} on the map. Your first tap counts!`));
     }
     if (party.mode === 'host' && party.isLocked()) {
       items.push(el('button', { class: 'btn btn-quiet', type: 'button', style: 'width:100%', onclick: () => party.endRoundNow() }, 'End round now'));
@@ -291,8 +336,13 @@ function renderBottom() {
       el(
         'ol',
         { class: 'results' },
-        rv.results.map((x) =>
-          row(x.id, x.correct ? 'win' : '', x.correct ? '✓' : `✗ ${pickedName(x.mapId)}`, x.correct ? el('span', { class: 'plus' }, '+1') : null),
+        [...rv.results].sort((a, b) => b.correct - a.correct || (a.ms ?? 0) - (b.ms ?? 0)).map((x) =>
+          row(
+            x.id,
+            x.correct ? 'win' : '',
+            (x.correct ? '✓' : `✗ ${pickedName(x.mapId)}`) + (L.isTimed(v.settings) ? ` · ${secs(x.ms)}` : ''),
+            x.correct ? el('span', { class: 'plus' }, '+1') : null,
+          ),
         ),
         (rv.eligible ?? []).filter((id) => !answered.has(id) && party.playerById(id)).map((id) => row(id, 'nopin', 'no answer')),
       ),

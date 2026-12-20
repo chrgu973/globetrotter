@@ -32,6 +32,9 @@
 //   renderPlay(),                  // play screen (round and reveal)
 //   onShow(name), onNewGame(),     // optional hooks
 //   overSubtitle(view),
+//   clockText(),                   // optional: shown in #timer when there is no countdown (stopwatch)
+//   scoreText(player), compare(a, b), // optional: final list text and order
+
 // });
 // party.start();
 
@@ -521,7 +524,10 @@ export function createParty(cfg) {
   function updateTimer() {
     const t = $('timer');
     if (S.view?.phase !== 'round' || S.deadline === null) {
-      t.hidden = true;
+      const clock = S.view?.phase === 'round' || S.view?.phase === 'reveal' ? cfg.clockText?.() : null;
+      t.hidden = !clock;
+      t.classList.remove('low');
+      if (clock) t.textContent = clock;
       return;
     }
     const left = Math.max(0, Math.ceil((S.deadline - performance.now()) / 1000));
@@ -665,10 +671,11 @@ export function createParty(cfg) {
         : 'Game over';
     $('over-sub').textContent = cfg.overSubtitle(v);
     const won = new Set(winners);
-    const sorted = [...v.players].sort((a, b) => won.has(b.id) - won.has(a.id) || b.score - a.score);
+    const order = cfg.compare ?? ((a, b) => b.score - a.score);
+    const sorted = [...v.players].sort((a, b) => won.has(b.id) - won.has(a.id) || order(a, b));
     $('over-list').replaceChildren(
       ...sorted.map((p) => {
-        const row = playerRow(p, [el('span', { class: 'score' }, String(p.score))]);
+        const row = playerRow(p, [el('span', { class: 'score' }, cfg.scoreText?.(p) ?? String(p.score))]);
         if (won.has(p.id)) row.classList.add('win');
         return row;
       }),

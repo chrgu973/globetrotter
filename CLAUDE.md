@@ -85,7 +85,7 @@ One record per country, used by every game:
 Map games are played either as a hosted game (every player on their own phone) or as a "Solo game". Never call it "practice" in the UI. `shared/party.js` provides the menu, profile, lobby, timer, scorebar and results; each game supplies its rules (`logic.js`), settings fields and play screen.
 - Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
 - Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left. A round ends when the timer runs out or every connected player has locked in.
-- Answers: tap to place or change, then "Lock in". Others' answers stay hidden until the reveal. Host taps "Next".
+- Answers: each game decides. Closest Wins: tap to place or move the pin, then "Lock in" (when the timer runs out, the pin counts where it is). Find the Country: the first tap is the answer (no Lock in: on Hard a highlighted guess would show the borders). Others' answers stay hidden until the reveal. Host taps "Next".
 - Solo game: no timer, 10 questions, offline, best result saved per map and level.
 
 ## Built first: Closest Wins (games/closest-wins/)
@@ -101,9 +101,11 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
 1. Find the Country (games/find-country/, built): a country name is shown, tap it on the map. Host or Solo game.
    - Map: Europe, Asia, Africa, North America, South America, Oceania or World (a country can be on a second map, e.g. Turkey in Europe, Russia in Asia).
    - Levels: Easy (big, well-known countries), Medium (all countries, borders shown), Hard (all countries, no internal borders and no tiny-country circles).
-   - 10 countries per game. Hosted: everyone right gets 1 point, most points wins, ties share the win. Optional timer.
+   - The first tap is the answer, on every level. A tap in the sea is not an answer ("That's the sea").
+   - 10 countries per game. Hosted: everyone right gets 1 point, most points wins, ties share the win. Optional timer (countdown per round): then every player's answer time is shown, added up, and the fastest total breaks a tie (no answer = the whole round).
+   - Solo: optional stopwatch (total answer time over the game, reveals not counted); the best is most right, then fastest. Answer times are measured on each phone, from the question appearing to the tap.
    - Reveal: right country green, own wrong pick red, others' wrong picks light red, capital shown; zoom to fit.
-2. Where Is the City? (earlier "Place the Capital"): tap where you think a city is. Score by distance (haversine, km). Show the correct location, a line from guess to answer, and zoom to fit both. Regions: Europe, World, Sweden; capitals and other major cities.
+2. (Dropped: "Where Is the City?" was too similar to Closest Wins, which covers it in Solo game.)
 3. Flag Quiz (port of earlier Guess the Flag): modes
    - Easy: full flag, 6 options.
    - Hard: full flag, type the name (same fuzzy matching as Picture Quiz).
