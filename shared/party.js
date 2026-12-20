@@ -34,6 +34,7 @@
 //   overSubtitle(view),
 //   clockText(),                   // optional: shown in #timer when there is no countdown (stopwatch)
 //   scoreText(player), compare(a, b), // optional: final list text and order
+//   isOut(id),                     // optional: greyed out in the score bar (default: not in this round)
 
 // });
 // party.start();
@@ -86,6 +87,7 @@ export function createParty(cfg) {
       lastHello: 0,
       lastHere: 0,
       lastSeen: {}, // host: id -> Date.now() of the last message from that player
+      onlineKey: '', // host: who is online, to redraw when it changes
     };
   }
   let S = freshSession();
@@ -356,7 +358,15 @@ export function createParty(cfg) {
 
   function tick() {
     if (S.state?.phase === 'round' && timeIsUp(S.state, Date.now())) endRoundNow();
-    if (S.mode === 'host') maybeEndEarly(); // a silent player may just have timed out
+    if (S.mode === 'host') {
+      maybeEndEarly(); // a silent player may just have timed out
+      // Someone went quiet or came back: redraw (offline marks, "Skip" buttons).
+      const key = (S.view?.players ?? []).filter((p) => isOnline(p.id)).map((p) => p.id).join();
+      if (key !== S.onlineKey) {
+        S.onlineKey = key;
+        render();
+      }
+    }
     if (S.mode === 'player') {
       resendAnswerIfNeeded();
       if (S.view && Date.now() - S.lastHere > 5000) {
@@ -640,7 +650,7 @@ export function createParty(cfg) {
     const r = v.phase === 'round' ? v.round : null;
     bar.replaceChildren(
       ...v.players.map((p) => {
-        const out = r && !r.eligible.includes(p.id);
+        const out = cfg.isOut ? cfg.isOut(p.id) : r && !r.eligible.includes(p.id);
         const done = r && (r.locked.includes(p.id) || (p.id === me.id && isLocked()));
         return el(
           'span',

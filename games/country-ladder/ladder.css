@@ -196,3 +196,41 @@
   margin-right: 8px;
   vertical-align: middle;
 }
+
+/* Hosted: turn order, whose turn it is, who is out. */
+.turns {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 6px;
+  padding: 2px;
+}
+.turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.turn .av {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.turn.now {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, white);
+  box-shadow: 0 0 0 2px var(--c);
+}
+.turn.out {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.headline.round-won {
+  color: var(--good);
+}
