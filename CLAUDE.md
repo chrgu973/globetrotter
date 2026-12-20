@@ -70,7 +70,7 @@ One record per country, used by every game:
 - Map container: `touch-action: none`.
 - Visible +, - and reset buttons (children may not discover gestures).
 - Distinguish tap from pan: a drag must not register as an answer.
-- Small countries (e.g. Luxembourg, Vatican, Caribbean islands): circle markers (`targets` option) for countries smaller than about 9 px on screen; a tap in the sea snaps to the nearest circle within 22 px, a tap on land only within 6 px. `showTargets: false` hides them (Find the Country Hard). `borders: false` hides internal borders (coastlines stay).
+- Small countries (e.g. Luxembourg, Vatican, Caribbean islands): circle markers (`targets` option) for countries smaller than about 9 px on screen; a tap in the sea snaps to the nearest circle within 22 px, a tap on land only within 6 px. A sea tap within 4.5 px of a coast counts as that country (a near miss), unless it is on a circle. `showTargets: false` hides them (Find the Country Hard). `borders: false` hides internal borders (coastlines stay).
 - API sketch: `createMap(container, {projection, region, onTap(feature | lonLat)})`, plus `highlight(id, style)`, `zoomTo(feature)`, `reset()`.
 - The map fills all remaining viewport height (flex: 1). In the earlier version the map used about a third of a phone screen and left the rest empty, which is why zooming was needed so often.
 

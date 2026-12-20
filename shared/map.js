@@ -174,6 +174,7 @@ const PIN_PATH = 'M0,0 C-3,-9 -15,-16 -15,-29 A15,15 0 1 1 15,-29 C15,-16 3,-9 0
 const SMALL_PX = 9;
 const TARGET_HIT_PX = 22; // tap radius around a tiny country, in the sea
 const TARGET_HIT_ON_LAND_PX = 6; // ...on another country: only the drawn circle
+const COAST_SNAP_PX = 4.5; // a sea tap this close to a coast counts as that country
 
 export function createMap(
   container,
@@ -340,7 +341,13 @@ export function createMap(
     let feature = target.classList?.contains('gt-country') ? d3.select(target).datum() : null;
     // Tiny countries win near their point: anywhere close in the sea, only
     // very close when the tap is on another country.
-    const small = nearestTarget(x, y, feature ? TARGET_HIT_ON_LAND_PX : TARGET_HIT_PX);
+    const onCircle = target.classList?.contains('gt-target');
+    let small = nearestTarget(x, y, feature ? TARGET_HIT_ON_LAND_PX : TARGET_HIT_PX);
+    // A tap just off a coast means that country, unless it is on a circle.
+    if (!feature && !onCircle && !(small && small.d <= TARGET_HIT_ON_LAND_PX)) {
+      const coast = countryNear(e.clientX, e.clientY);
+      if (coast) [feature, small] = [coast, null];
+    }
     if (small) feature = byId.get(small.id)?.[0] ?? { type: 'Feature', id: small.id, properties: {}, geometry: null };
     onTap({ lonLat, feature });
   });
@@ -366,12 +373,23 @@ export function createMap(
 
   function nearestTarget(x, y, radius) {
     let best = null;
-    let bestD = radius;
     for (const t of smallTargets()) {
       const d = Math.hypot(t.xy[0] - x, t.xy[1] - y);
-      if (d < bestD) [best, bestD] = [t, d];
+      if (d < (best?.d ?? radius)) best = { ...t, d };
     }
     return best;
+  }
+
+  // The country whose outline is within COAST_SNAP_PX of a screen point, if any.
+  function countryNear(clientX, clientY) {
+    for (let r = 1.5; r <= COAST_SNAP_PX; r += 1.5) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        const hit = document.elementFromPoint(clientX + r * Math.cos(a), clientY + r * Math.sin(a));
+        if (hit?.classList.contains('gt-country') && container.contains(hit)) return d3.select(hit).datum();
+      }
+    }
+    return null;
   }
 
   function drawTargets() {
