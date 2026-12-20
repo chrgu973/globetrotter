@@ -61,3 +61,15 @@ Picture Quiz scenes: the 123 illustrations from the earlier GeoMaster app (githu
 - `id`: `img-001` to `img-123` in a fixed shuffled order, so a file name says nothing about the country.
 - `level`: the old app's difficulty (`easy` 49, `medium` 35, `hard` 39). Easy games use the easy and medium pictures, Medium and Hard use all.
 - One picture per country. "Madagaskar" in the old data is Madagascar (`MG`).
+
+## flags.json
+
+Flag Quiz data, computed from the flag-icons SVGs (`vendor/flags/4x3`) by rendering every flag small with sharp and comparing them. Scripts: `tools/flags/` (rerun when a flag is added).
+
+`{ zoomWindow, same: [[a, b]], sameGray: [[a, b]], flags: { iso2: { zoom: [left, top], like: [], likeGray: [], sameZoom: [] } } }`
+
+- `same`: flags that look identical (64 x 48 px, the most different 8 x 8 block differs by less than 30 of 255): Chad/Romania, Indonesia/Monaco.
+- `sameGray`: identical without colours: the same layout (the same edges, within 1 px, in every block) in similar shades (most different block under 70), plus `same`. 60 pairs, e.g. Italy/Nigeria, Austria/Netherlands, Germany/Armenia.
+- `zoom`: top-left corner (share of width and height) of the zoomed window (`zoomWindow` = 0.45 of the flag). Chosen where the flag differs most from every other flag, compared at any position, plus some detail, near the middle when it is a tie.
+- `sameZoom`: flags that show the asked flag's zoomed part somewhere (most different block under 36), e.g. Poland: Austria, Czechia, Kuwait…
+- `like`, `likeGray`: the 10 most similar flags of the same continent, for Medium's options. `like`: same edges (stripes, crosses, circles) plus the same set of colours (9 colour classes). `likeGray`: same edges plus similar grey shades.

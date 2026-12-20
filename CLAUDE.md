@@ -37,9 +37,13 @@ shared/rounds.js        pure round engine (pick item, answers, reveal, winners, 
 shared/players.js       player list, names, avatars, colours (pure)
 shared/dom.js           small DOM helpers ($, el, toast, segmented fields)
 shared/country-pool.js  countries per continent and level (Easy = well-known countries), pure
-data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, pictures.json + pictures/ (Picture Quiz), SOURCES.md
+shared/quiz.js          rules of the "which country is it?" quizzes (options, answers, scoring), pure
+shared/quiz-game.js     their play screen: options, typing with suggestions, reveal, solo modes (Picture Quiz, Flag Quiz)
+shared/quiz.css         styles for quiz-game.js
+data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, pictures.json + pictures/ (Picture Quiz), flags.json (Flag Quiz look-alikes and zoom windows), SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flags/ (flag-icons)
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
+tools/flags/            scripts that build data/flags.json (Node + sharp; not part of the site)
 ```
 
 ## Hosting rules (GitHub Pages project site)
@@ -107,12 +111,13 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
    - Solo: optional stopwatch (total answer time over the game, reveals not counted); the best is most right, then fastest. Answer times are measured on each phone, from the question appearing to the tap.
    - Reveal: right country green, own wrong pick red, others' wrong picks light red, capital shown; zoom to fit.
 2. (Dropped: "Where Is the City?" was too similar to Closest Wins, which covers it in Solo game.)
-3. Flag Quiz (port of earlier Guess the Flag): modes
-   - Easy: full flag, 6 options.
-   - Hard: full flag, type the name (same fuzzy matching as Picture Quiz).
-   - Zoomed: a cropped part of the flag, 6 options. Pick a crop region that contains a distinguishing feature (not a plain colour field).
-   - Grayscale: flag without colours (CSS `filter: grayscale(1)`), 6 options, applying the identical-options rule above.
-   - Filter by continent.
+3. Flag Quiz (games/flag-quiz/, built; port of the earlier Guess the Flag): a flag is shown, name the country. Host or Solo game, same play screen and solo modes as Picture Quiz (`shared/quiz-game.js`).
+   - Settings: Countries from (a continent or the world), Level, Flag, (hosted) Timer, (solo) Mode.
+   - Level: Easy = well-known countries, pick from 6 (others as well-known); Medium = all countries, pick from 6 with look-alike flags first (same layout and colours: Nordic crosses next to Sweden); Hard = all countries, type the name (same fuzzy matching as Picture Quiz).
+   - Flag: Whole; Zoomed in (a 45% window, about 2.2x, on the part that sets the flag apart from all others, not a plain colour field); No colours (CSS `filter: grayscale(1)`). The reveal zooms out and brings the colours back.
+   - Options are from the same continent and never look the same as the asked flag in that look (identical flags: Chad/Romania, Indonesia/Monaco; without colours: same layout in similar shades, e.g. Italy/Nigeria, Austria/Netherlands; zoomed: the zoomed part appears somewhere on the other flag, e.g. Poland/Czechia). Typing such a look-alike counts as right, with a note ("Armenia's flag looks just the same without colours").
+   - All flag comparisons are precomputed in `data/flags.json` (see `data/SOURCES.md`).
+   - Best saved per continent, level, flag and mode.
 3b. Guess the Country (silhouette): the outline of a country is shown, 6 options (Easy) or type the name (Hard). Draw from the same TopoJSON, fitted to the box. Optional hint: small locator globe showing the continent. Later: Worldle-style distance and direction hint after each wrong guess.
 
 4. Picture Quiz (games/picture-quiz/, built; port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country. Host or Solo game.

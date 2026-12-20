@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -28,6 +28,9 @@ const PRECACHE = [
   'shared/party.js',
   'shared/party.css',
   'shared/country-pool.js',
+  'shared/quiz.js',
+  'shared/quiz-game.js',
+  'shared/quiz.css',
   'vendor/d3.min.js',
   'vendor/topojson-client.min.js',
   'vendor/supabase.min.js',
@@ -39,6 +42,7 @@ const PRECACHE = [
   'data/peaks.json',
   'data/countries.json',
   'data/pictures.json',
+  'data/flags.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
   'games/closest-wins/game.js',
@@ -56,7 +60,12 @@ const PRECACHE = [
   'games/picture-quiz/index.html',
   'games/picture-quiz/game.js',
   'games/picture-quiz/logic.js',
-  'games/picture-quiz/quiz.css',
+  'games/picture-quiz/picture.css',
+  'games/flag-quiz/',
+  'games/flag-quiz/index.html',
+  'games/flag-quiz/game.js',
+  'games/flag-quiz/logic.js',
+  'games/flag-quiz/flag.css',
 ];
 
 // Every country's flag (vendor/flags/4x3/<iso2>.svg), from the country list,

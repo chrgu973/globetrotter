@@ -1,0 +1,35 @@
+/* Flag Quiz: the flag, as big as fits (4:3), whole, zoomed in or grey.
+   In the reveal it zooms out and gets its colours back. */
+#pic {
+  container-type: size;
+}
+.flag-stage {
+  width: min(94cqw, 94cqh * 4 / 3);
+  height: min(94cqh, 94cqw * 3 / 4);
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  transition: opacity 0.2s;
+}
+.flag-stage.loading {
+  opacity: 0;
+}
+.flag-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+  transform: scale(var(--zoom, 1));
+  transition:
+    transform 0.7s ease,
+    filter 0.7s ease;
+  -webkit-touch-callout: none;
+}
+.flag-stage.gray img {
+  filter: grayscale(1);
+}
+/* A new question: no zoom animation, the flag appears as it is. */
+.flag-stage.instant img {
+  transition: none;
+}

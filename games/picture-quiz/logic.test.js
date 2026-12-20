@@ -46,9 +46,9 @@ test('pictures: neutral ids, a known country each, small WebP files', () => {
 });
 
 test('levels: Easy picks from 4, Medium from 6, Hard types; Medium and Hard have all pictures', () => {
-  assert.equal(typesAnswer('easy'), false);
-  assert.equal(typesAnswer('medium'), false);
-  assert.equal(typesAnswer('hard'), true);
+  assert.equal(typesAnswer({ level: 'easy' }), false);
+  assert.equal(typesAnswer({ level: 'medium' }), false);
+  assert.equal(typesAnswer({ level: 'hard' }), true);
   assert.equal(picturePool(pictures, 'hard').length, 123);
   assert.equal(picturePool(pictures, 'medium').length, 123);
   assert.equal(picturePool(pictures, 'easy').length, 84);
