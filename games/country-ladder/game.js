@@ -60,6 +60,7 @@ const valueText = (iso, kind) => formatValue(L.valueOf(byIso[iso], kind), kind);
 // --- Game state on this device ------------------------------------------------
 
 let shownReveal = null;
+let buzzedRound = null; // the turn this phone last buzzed for
 let autoNext = null; // host: timer for the next turn after a right card
 let soloLog = []; // [{ iso, correct }]
 
@@ -222,6 +223,7 @@ function renderPlay() {
   $('round-label').textContent = isSolo()
     ? `${KIND[kind].label} · Card ${n} of ${totalRounds(v.settings)}`
     : `${KIND[kind].label} · Round ${v.board.round}`;
+  showTurn();
   if (v.phase === 'round') {
     shownReveal = null;
     renderRoundLadder();
@@ -240,6 +242,34 @@ function renderPlay() {
     }
   }
   renderBottom();
+}
+
+/** 'mine' or 'theirs' while a hosted turn is on, else null. */
+function turnState() {
+  const v = party.view;
+  if (isSolo() || v.phase !== 'round') return null;
+  return v.round.eligible.includes(party.me.id) ? 'mine' : 'theirs';
+}
+
+/**
+ * Hosted: make it obvious whose turn it is. My turn: green header "Your
+ * turn!", a glowing card and a short buzz. Someone else's: grey header with
+ * their name. (ladder.css styles #s-play[data-turn].)
+ */
+function showTurn() {
+  const v = party.view;
+  const turn = turnState();
+  const screen = $('s-play');
+  if (turn) screen.dataset.turn = turn;
+  else delete screen.dataset.turn;
+  if (!turn) return;
+  const id = v.round.eligible[0];
+  $('q-name').textContent = turn === 'mine' ? '👉 Your turn!' : `${party.avatarOf(id)} ${party.nameOf(id)}'s turn`;
+  $('q-sub').textContent = turn === 'mine' ? 'Place the card' : 'Watch';
+  if (turn === 'mine' && buzzedRound !== v.round.n) {
+    buzzedRound = v.round.n;
+    navigator.vibrate?.([120, 80, 120]);
+  }
 }
 
 /** The ladder with a + in every gap (top = highest), and my chosen gap as a preview. */
@@ -313,11 +343,14 @@ function paintLadder(kind, items, reveal) {
 }
 
 function placeCard(iso, kind, showValue) {
+  const turn = turnState();
+  const id = party.view.round?.eligible[0];
+  const label = turn === 'mine' ? 'Your card' : turn === 'theirs' ? `${party.nameOf(id)}'s card` : null;
   return el(
     'div',
-    { class: 'place-card' },
+    { class: `place-card${turn ? ` ${turn}` : ''}` },
     flag(iso),
-    el('span', { class: 'nm' }, byIso[iso].name),
+    el('span', { class: 'nm' }, label ? el('span', { class: 'card-label' }, label) : null, byIso[iso].name),
     el('span', { class: 'q' }, showValue ? valueText(iso, kind) : '?'),
   );
 }

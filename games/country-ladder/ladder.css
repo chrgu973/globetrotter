@@ -234,3 +234,43 @@
 .headline.round-won {
   color: var(--good);
 }
+
+/* Hosted: whose turn it is, at a glance (game.js sets data-turn). */
+#s-play[data-turn] .question {
+  display: flex;
+}
+#s-play[data-turn] .play-top {
+  transition: background-color 0.3s;
+}
+#s-play[data-turn='mine'] .play-top {
+  background: var(--good);
+}
+#s-play[data-turn='mine'] .q-name {
+  animation: pulse 1s ease-in-out 3;
+}
+#s-play[data-turn='theirs'] .play-top {
+  background: #5b6b80;
+}
+.card-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.place-card.mine {
+  animation: glow 1s ease-in-out infinite alternate;
+}
+.place-card.mine .card-label {
+  color: var(--good);
+}
+.place-card.theirs {
+  background: #f1f3f6;
+  border-color: var(--line);
+}
+@keyframes glow {
+  to {
+    box-shadow: 0 0 0 6px rgb(255 183 3 / 45%);
+  }
+}
