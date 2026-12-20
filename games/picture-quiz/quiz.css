@@ -1,0 +1,174 @@
+/* Picture Quiz: the picture fills the space between the header and the
+   answer panel; it shrinks when the on-screen keyboard is open. */
+
+/* Only the visible part of the screen (game.js sets --vvh from the visual
+   viewport), so the input and Send stay above the keyboard. */
+#s-play {
+  height: var(--vvh, 100dvh);
+}
+.kb-open #s-play .question,
+.kb-open #s-play .scorebar {
+  display: none;
+}
+
+.pic-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 90px;
+  padding: 6px;
+  background: #dfe7f1;
+  overflow: hidden;
+}
+#pic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.2s;
+  -webkit-touch-callout: none;
+}
+#pic-img.loading {
+  opacity: 0;
+}
+
+@media not ((orientation: landscape) and (max-height: 600px)) {
+  #s-play .play-bottom {
+    max-height: 62%;
+  }
+}
+
+/* Easy: 4 countries to pick from. */
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.opt {
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.opt:disabled {
+  cursor: default;
+}
+.opt.picked {
+  border-color: var(--primary);
+  background: #e3eefc;
+}
+.opt.right {
+  border-color: var(--good);
+  background: var(--good);
+  color: #fff;
+}
+.opt.wrong {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #fff;
+}
+.opt:disabled:not(.picked, .right, .wrong) {
+  opacity: 0.55;
+}
+.opt .flag {
+  width: 28px;
+  height: 21px;
+}
+@media (hover: hover) {
+  .opt:hover:not(:disabled) {
+    border-color: var(--primary);
+  }
+}
+
+/* Medium and Hard: type the name. */
+.type-form {
+  margin: 0;
+}
+.type-row {
+  display: flex;
+  gap: 8px;
+}
+.type-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.type-row .btn {
+  flex: none;
+  min-width: 92px;
+}
+.suggest {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 0 8px;
+}
+.suggest:empty {
+  display: none;
+}
+.sug {
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--primary);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sug-label {
+  flex: none;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* The answer, after each picture: flag, name, capital. */
+.answer-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+.flag {
+  width: 56px;
+  height: 42px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%);
+  flex: none;
+  object-fit: cover;
+}
+.answer-card .an {
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.answer-card .cap {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Solo results: a small flag in each row. */
+.standings .nm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.standings .flag {
+  width: 32px;
+  height: 24px;
+}

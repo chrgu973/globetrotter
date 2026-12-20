@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -38,6 +38,7 @@ const PRECACHE = [
   'data/sweden-10m.json',
   'data/peaks.json',
   'data/countries.json',
+  'data/pictures.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
   'games/closest-wins/game.js',
@@ -51,22 +52,32 @@ const PRECACHE = [
   'games/country-ladder/game.js',
   'games/country-ladder/logic.js',
   'games/country-ladder/ladder.css',
+  'games/picture-quiz/',
+  'games/picture-quiz/index.html',
+  'games/picture-quiz/game.js',
+  'games/picture-quiz/logic.js',
+  'games/picture-quiz/quiz.css',
 ];
 
-// Every country's flag (vendor/flags/4x3/<iso2>.svg), from the country list.
-async function precacheFlags(cache) {
-  const res = await cache.match(new URL('data/countries.json', self.registration.scope));
-  const { countries } = await res.json();
-  const urls = countries.map((c) => new URL(`vendor/flags/4x3/${c.iso2.toLowerCase()}.svg`, self.registration.scope));
-  // One missing flag must not stop the app from installing.
-  await Promise.allSettled(urls.map((u) => cache.add(u)));
+// Every country's flag (vendor/flags/4x3/<iso2>.svg), from the country list,
+// and every Picture Quiz picture (data/pictures/<id>.webp, about 4 MB).
+async function precacheLists(cache) {
+  const json = async (path) => (await cache.match(new URL(path, self.registration.scope))).json();
+  const { countries } = await json('data/countries.json');
+  const { pictures } = await json('data/pictures.json');
+  const paths = [
+    ...countries.map((c) => `vendor/flags/4x3/${c.iso2.toLowerCase()}.svg`),
+    ...pictures.map((p) => `data/pictures/${p.id}.webp`),
+  ];
+  // One missing file must not stop the app from installing.
+  await Promise.allSettled(paths.map((p) => cache.add(new URL(p, self.registration.scope))));
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope))).then(() => precacheFlags(cache)))
+      .then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope))).then(() => precacheLists(cache)))
       .then(() => self.skipWaiting()),
   );
 });

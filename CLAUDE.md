@@ -28,7 +28,7 @@ shared/room.js          live rooms on Supabase Realtime (multiplayer games)
 shared/config.js        Supabase URL + publishable key
 shared/geo.js           haversine distance, km formatting
 shared/score.js         highscores in localStorage
-shared/countries.js     country lookup, name matching (fuzzy + aliases)
+shared/countries.js     country names, typed-name matching (matchCountries, suggestCountries: fuzzy + aliases)
 shared/pwa.js           registers the service worker (import on every page)
 shared/ui.css           shared styles, touch-first
 shared/party.js         host / join / solo shell for round-based multiplayer games (menu, lobby, timer, scorebar, results)
@@ -37,7 +37,7 @@ shared/rounds.js        pure round engine (pick item, answers, reveal, winners, 
 shared/players.js       player list, names, avatars, colours (pure)
 shared/dom.js           small DOM helpers ($, el, toast, segmented fields)
 shared/country-pool.js  countries per continent and level (Easy = well-known countries), pure
-data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, SOURCES.md
+data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, pictures.json + pictures/ (Picture Quiz), SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flags/ (flag-icons)
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 ```
@@ -115,13 +115,16 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
    - Filter by continent.
 3b. Guess the Country (silhouette): the outline of a country is shown, 6 options (Easy) or type the name (Hard). Draw from the same TopoJSON, fitted to the box. Optional hint: small locator globe showing the continent. Later: Worldle-style distance and direction hint after each wrong guess.
 
-4. Picture Quiz (port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country.
-   - Reuse the 123 existing scene images from the old GeoMaster repo. Convert to WebP, rename to neutral ids (e.g. `img-017.webp`) so file names do not reveal the answer; mapping lives in a JSON file.
-   - Easy: 4 multiple-choice options. Medium/Hard: free text with autocomplete from the country list.
-   - Free-text matching: case-insensitive, ignore accents and punctuation, accept aliases, accept small typos (Levenshtein distance 1 for names up to 6 letters, 2 for longer).
-   - Answer reveal always shows the canonical name.
-   - Input and submit button must be fully visible on a 375 px wide screen, and stay visible when the on-screen keyboard is open.
-   - Modes from the old version worth keeping: Training (no score), Single Play, Head to Head (2 players, same device), Time Trial.
+4. Picture Quiz (games/picture-quiz/, built; port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country. Host or Solo game.
+   - The 123 scene images from the old GeoMaster repo, as 800 px WebP (about 35 KB each) in `data/pictures/img-001.webp`… with neutral, shuffled ids so file names do not reveal the answer; `data/pictures.json` maps id to country and picture level. The service worker precaches them all (about 4 MB).
+   - Levels: Easy = 4 options (the answer and 3 well-known countries from the same continent), Medium = type the name, from the easy + medium pictures; Hard = type the name, all pictures.
+   - Typing: suggestion chips while typing (tap one to fill the input, the keyboard stays open). Send accepts a clear country; a name that fits two ("Congo", "Irak") asks "Which one?"; something that is not a country says so and is not sent.
+   - Free-text matching (`matchCountries` in `shared/countries.js`): case-insensitive, ignore accents and punctuation, accept aliases, accept small typos (1 for names up to 6 letters, 2 for longer; swapped letters count as one; abbreviations of 3 letters or less must be exact). An exact name wins over a typo of another one (Austria / Australia).
+   - The first answer counts. With a timer, a clear name typed but not sent counts when time runs out (as the whole round's time).
+   - Answer reveal always shows the canonical name, flag and capital; Easy colours the right option green and a wrong pick red.
+   - Input and submit button must be fully visible on a 375 px wide screen, and stay visible when the on-screen keyboard is open: the play screen takes the visual viewport's height (`--vvh`), and the question and scores hide while the keyboard is open.
+   - Hosted: 10 pictures, every right answer 1 point, most points wins; optional timer 10/20/30 s, then the fastest total time breaks a tie (as in Find the Country).
+   - Solo: Normal (10 pictures), ⚡ Time trial (10 s each) or 🎓 Training (every picture of the level, "Show the answer", no score). Best saved per level and mode. The old "Head to Head" (same device) is replaced by hosting.
 5. Country Ladder (games/country-ladder/, built; port of the earlier Geoladder, Hitster style): place country cards in the correct order by population or area. Host or Solo game.
    - Both: sort by population or area, countries from a continent or the world. Tap a + to preview the card there, then "Place it here".
    - Hosted (turns, Hitster style): one shared ladder that everyone sees. Players take turns in order; the player whose turn it is gets a new card (only they can place it). Right: the card stays, next player. Wrong or no answer: that player is out of the round and the card is thrown away. The last player left wins the round (+1 point). The next round starts with a new ladder and the next player in the list goes first (round 2: player 2). Host settings: Easy (well-known countries) / Hard (all), first to 2/3/5 points, time per turn (off: the host can skip a player who is offline). After a right card the next turn starts by itself (2.5 s); after a wrong one the host taps Next. If the cards run out, everyone still in gets the point. Players who join during a round play from the next round. Whose turn it is must be obvious: my turn = green header "👉 Your turn!", glowing "Your card" and a short vibration; someone else's turn = grey header with their name and a greyed card without + buttons.

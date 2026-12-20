@@ -50,3 +50,14 @@ Built with topojson-server + topojson-simplify: keep 60% of the points, then qua
 - `region`: `europe`, `asia`, `africa`, `north-america`, `south-america`, `oceania` (Turkey and all of European Russia are in `europe`; Caucasus and Siberia in `asia`). The World map uses every continent's cities.
 - `sweden`: towns for the Sweden map only (ids start with `se-`; Stockholm, Gothenburg etc. appear again here, as Easy). `area` = province (landskap), shown as a hint on Easy.
 - Every city lies inside its region's map bounds (`REGIONS` in `shared/map.js`). `games/closest-wins/logic.test.js` checks this.
+
+## pictures.json and pictures/
+
+Picture Quiz scenes: the 123 illustrations from the earlier GeoMaster app (github.com/chrgu973/GeoMaster, `public/images`, AI-generated isometric scenes; the small ✦ in the corner is the generator's mark and is kept).
+
+`{ id, iso2, level }`
+
+- Converted with sharp: 2048 px JPG/PNG resized to 800 x 800 WebP (quality 72), about 35 KB each, 4.1 MB in all.
+- `id`: `img-001` to `img-123` in a fixed shuffled order, so a file name says nothing about the country.
+- `level`: the old app's difficulty (`easy` 49, `medium` 35, `hard` 39). Easy and Medium games use the easy and medium pictures, Hard uses all.
+- One picture per country. "Madagaskar" in the old data is Madagascar (`MG`).

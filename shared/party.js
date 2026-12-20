@@ -470,11 +470,12 @@ export function createParty(cfg) {
 
   // --- Solo -------------------------------------------------------------------
 
-  async function startSolo(settings) {
+  /** A solo game. No timer, unless the game asks for one (a time trial: seconds per question). */
+  async function startSolo(settings, { timer = 0 } = {}) {
     await cfg.ready;
     leaveSession();
     S.mode = 'solo';
-    S.state = cfg.newGame({ ...settings, timer: 0 }, me.id);
+    S.state = cfg.newGame({ ...settings, timer }, me.id);
     addPlayer(S.state, me);
     S.tick = setInterval(tick, 250);
     cfg.startRound(S.state, Date.now());
