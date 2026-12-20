@@ -3,7 +3,7 @@
 // see which version a phone is running.
 //
 // Keep APP_VERSION equal to VERSION in sw.js.
-export const APP_VERSION = 'v6';
+export const APP_VERSION = 'v7';
 
 const SW_URL = new URL('../sw.js', import.meta.url);
 

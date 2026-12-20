@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1d63c9" />
+    <title>Find the Country – Globetrotter</title>
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png" />
+    <link rel="stylesheet" href="../../shared/ui.css" />
+    <link rel="stylesheet" href="../../shared/party.css" />
+    <script src="../../vendor/d3.min.js"></script>
+    <script src="../../vendor/topojson-client.min.js"></script>
+    <script src="../../vendor/supabase.min.js"></script>
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <!-- Menu -->
+    <section class="screen screen-form" id="s-menu">
+      <header class="bar"><a class="btn btn-quiet" href="../../">‹ All games</a></header>
+      <div class="form-body">
+        <div class="hero" aria-hidden="true">🗺️</div>
+        <h1>Find the Country</h1>
+        <p class="lead">A country is named. Tap it on the map! Play alone, or host a game where everyone plays on their own phone.</p>
+        <div id="resume" class="stack"></div>
+        <div class="stack">
+          <button class="btn btn-primary btn-big" type="button" data-go="host">Host a game</button>
+          <button class="btn btn-primary btn-big" type="button" data-go="join">Join a game</button>
+          <button class="btn btn-secondary btn-big" type="button" data-go="solo">Solo game</button>
+        </div>
+        <p class="version" data-app-version></p>
+      </div>
+    </section>
+
+    <!-- Name and avatar (host and join) -->
+    <section class="screen screen-form" id="s-profile" hidden>
+      <header class="bar"><button class="btn btn-quiet" type="button" data-go="menu">‹ Back</button></header>
+      <form class="form-body" id="profile-form" novalidate>
+        <h2 id="profile-title">Join a game</h2>
+        <label class="field" id="code-field">
+          <span>Room code</span>
+          <input class="input input-code" id="in-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" />
+        </label>
+        <label class="field">
+          <span>Your name</span>
+          <input class="input" id="in-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Name" />
+        </label>
+        <div class="field">
+          <span>Pick an animal</span>
+          <div class="avatar-grid" id="avatar-grid"></div>
+        </div>
+        <p class="error" id="profile-error" role="alert"></p>
+        <button class="btn btn-primary btn-big" type="submit" id="btn-profile-go">Join</button>
+      </form>
+    </section>
+
+    <!-- Solo game setup -->
+    <section class="screen screen-form" id="s-solo" hidden>
+      <header class="bar"><button class="btn btn-quiet" type="button" data-go="menu">‹ Back</button></header>
+      <div class="form-body">
+        <h2>Solo game</h2>
+        <p class="lead" id="solo-lead">10 countries. How many can you find?</p>
+        <div class="settings" id="solo-settings"></div>
+        <p class="muted" id="solo-best"></p>
+        <button class="btn btn-primary btn-big" type="button" id="btn-solo-start">Start</button>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section class="screen screen-form" id="s-lobby" hidden>
+      <header class="bar"><button class="btn btn-quiet" type="button" data-action="leave">‹ Leave</button></header>
+      <div class="form-body">
+        <div class="room-card">
+          <div class="room-label">Room code</div>
+          <div class="room-code" id="lobby-code">····</div>
+          <div class="qr" id="lobby-qr" hidden></div>
+          <p class="muted small" id="lobby-hint"></p>
+        </div>
+        <h3>Players <span class="muted" id="lobby-count"></span></h3>
+        <ul class="player-list" id="lobby-players"></ul>
+        <div class="settings" id="lobby-settings"></div>
+        <div class="stack sticky-bottom">
+          <button class="btn btn-primary btn-big" type="button" id="btn-start" hidden>Start game</button>
+          <p class="waiting" id="lobby-waiting"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playing: question, map, answer -->
+    <section class="screen screen-play" id="s-play" hidden>
+      <header class="play-top">
+        <div class="play-row">
+          <span class="round-label" id="round-label"></span>
+          <span class="timer" id="timer" hidden></span>
+          <button class="icon-btn" type="button" data-action="leave" aria-label="Leave game">✕</button>
+        </div>
+        <div class="question">
+          <span class="q-name" id="q-name"></span>
+          <span class="q-sub" id="q-sub"></span>
+        </div>
+        <div class="scorebar" id="scorebar"></div>
+      </header>
+      <div class="map-wrap" id="map"></div>
+      <footer class="play-bottom" id="play-bottom"></footer>
+    </section>
+
+    <!-- Game over -->
+    <section class="screen screen-form" id="s-over" hidden>
+      <div class="form-body over">
+        <div class="hero" id="over-hero" aria-hidden="true">🏆</div>
+        <h1 id="over-title"></h1>
+        <p class="lead" id="over-sub"></p>
+        <ol class="player-list standings" id="over-list"></ol>
+        <div class="stack" id="over-actions"></div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

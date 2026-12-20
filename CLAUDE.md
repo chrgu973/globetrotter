@@ -31,7 +31,12 @@ shared/score.js         highscores in localStorage
 shared/countries.js     country lookup, name matching (fuzzy + aliases)
 shared/pwa.js           registers the service worker (import on every page)
 shared/ui.css           shared styles, touch-first
-data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), cities.json, SOURCES.md
+shared/party.js         host / join / solo shell for round-based multiplayer games (menu, lobby, timer, scorebar, results)
+shared/party.css        styles for party games
+shared/rounds.js        pure round engine (pick item, answers, reveal, winners, tiebreak); tested via each game's logic.test.js
+shared/players.js       player list, names, avatars, colours (pure)
+shared/dom.js           small DOM helpers ($, el, toast, segmented fields)
+data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flag-icons
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 ```
@@ -44,10 +49,11 @@ games/<game-name>/      one folder per game (index.html + game.js + logic.js + a
 
 ## Shared country data (data/countries.json)
 One record per country, used by every game:
-`{ iso2, iso3, name, aliases: [], continent, capital, population, areaKm2, lat, lon }`
+`{ iso2, iso3, mapId, name, aliases: [], continent, capital, population, populationYear, lat, lon }`
+- 197 countries. `mapId` is the feature id in the world TopoJSON (`countryLayers` in `shared/map.js` fixes the ids Natural Earth lacks); `lat`/`lon` is a label point inside the country (used for tiny-country tap circles).
 - `name` is the canonical English display name (always show this, never the user's typed input).
 - `aliases` covers common alternatives (e.g. "UAE", "USA", "UK", "Holland", "Czechia"/"Czech Republic").
-- Population and area: snapshot with source and year in `data/SOURCES.md`.
+- Population: snapshot with source and year in `data/SOURCES.md`. `areaKm2` is not added yet (needed for Country Ladder).
 
 ## Mobile and tablet requirements
 - Mobile first, portrait as default layout; landscape must also work.
@@ -64,7 +70,7 @@ One record per country, used by every game:
 - Map container: `touch-action: none`.
 - Visible +, - and reset buttons (children may not discover gestures).
 - Distinguish tap from pan: a drag must not register as an answer.
-- Small countries (e.g. Luxembourg, Vatican, Caribbean islands): add enlarged invisible hit areas or circle markers so they can be tapped on a phone.
+- Small countries (e.g. Luxembourg, Vatican, Caribbean islands): circle markers (`targets` option) for countries smaller than about 9 px on screen; a tap in the sea snaps to the nearest circle within 22 px, a tap on land only within 6 px. `showTargets: false` hides them (Find the Country Hard). `borders: false` hides internal borders (coastlines stay).
 - API sketch: `createMap(container, {projection, region, onTap(feature | lonLat)})`, plus `highlight(id, style)`, `zoomTo(feature)`, `reset()`.
 - The map fills all remaining viewport height (flex: 1). In the earlier version the map used about a third of a phone screen and left the rest empty, which is why zooming was needed so often.
 
@@ -75,17 +81,28 @@ One record per country, used by every game:
 - No lingering focus/hover state on the next question's buttons (tap targets on touch must look unselected).
 - Optional timer, off by default on Easy.
 
-## Built first: Closest Wins (games/closest-wins/)
-Inspired by the "Närmast vinner" segment in På spåret, in English. A city is named (with its country on Easy; on Hard the country is hidden until the reveal); every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
+## Party games (host or solo)
+Map games are played either as a hosted game (every player on their own phone) or as a "Solo game". Never call it "practice" in the UI. `shared/party.js` provides the menu, profile, lobby, timer, scorebar and results; each game supplies its rules (`logic.js`), settings fields and play screen.
 - Host a game: the host device creates a 4-letter room code + QR code (join link `?room=CODE`) and also plays. Others join with code, name and an animal avatar. No shared screen.
-- Host settings: map (Europe, Asia, Africa, North America, South America, Oceania, World, Sweden), cities Easy (capitals + famous) or Hard (+ other big cities, no country shown), first to 3/5/7 points, timer 10/20/30 s or off (round also ends when every connected player has pinned).
-- Pins: tap to place or move, then "Lock in". Others' pins stay hidden until the reveal. Reveal: true location, all pins, dashed lines, distances, zoom to fit. Host taps "Next city".
-- Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left.
-- Practice alone: choose map and level, 10 cities, offline, lowest total km saved as highscore per map and level.
-- Maps: each region in `REGIONS` (`shared/map.js`) has a projection and bounds; cities carry a `region` field in `data/cities.json`. World asks cities from all continents. Sweden has its own towns (region `sweden`, with province shown on Easy) and a detailed 1:10m map (`detail` in `REGIONS`). Lakes and rivers are drawn on every map (no labels).
+- Robustness: host state saved in localStorage ("Continue hosting" after reload); players can "Rejoin room"; players send a heartbeat so the host does not wait for players who left. A round ends when the timer runs out or every connected player has locked in.
+- Answers: tap to place or change, then "Lock in". Others' answers stay hidden until the reveal. Host taps "Next".
+- Solo game: no timer, 10 questions, offline, best result saved per map and level.
+
+## Built first: Closest Wins (games/closest-wins/)
+Inspired by the "Närmast vinner" segment in På spåret, in English. A city or a mountain peak is named; every player drops a pin on their own device; the closest pin (rounded km, exact ties share) gets 1 point. First to 3/5/7 wins; players reaching the target together play tiebreak rounds (only they pin, no points).
+- Find: cities (`data/cities.json`) or mountain peaks (`data/peaks.json`, height shown; no Sweden map for peaks).
+- Levels: Easy (capitals + famous cities / famous peaks, country shown), Medium (all, country shown), Hard (all, country hidden until the reveal; on the Sweden map the hint is the province).
+- Host settings: find, map (Europe, Asia, Africa, North America, South America, Oceania, World, Sweden), level, first to 3/5/7 points, timer 10/20/30 s or off.
+- Reveal: true location, all pins, dashed lines, distances, zoom to fit.
+- Solo game: lowest total km is the highscore.
+- Maps: each region in `REGIONS` (`shared/map.js`) has a projection and bounds; cities and peaks carry a `region` field. World asks places from all continents. Sweden has its own towns (region `sweden`) and a detailed 1:10m map (`detail` in `REGIONS`). Lakes and rivers are drawn on every map (no labels).
 
 ## Games (build in this order)
-1. Find the Country: a country name is shown, tap it on the map. Filter by continent. Correct answer is highlighted after a wrong guess.
+1. Find the Country (games/find-country/, built): a country name is shown, tap it on the map. Host or Solo game.
+   - Map: Europe, Asia, Africa, North America, South America, Oceania or World (a country can be on a second map, e.g. Turkey in Europe, Russia in Asia).
+   - Levels: Easy (big, well-known countries), Medium (all countries, borders shown), Hard (all countries, no internal borders and no tiny-country circles).
+   - 10 countries per game. Hosted: everyone right gets 1 point, most points wins, ties share the win. Optional timer.
+   - Reveal: right country green, own wrong pick red, others' wrong picks light red, capital shown; zoom to fit.
 2. Where Is the City? (earlier "Place the Capital"): tap where you think a city is. Score by distance (haversine, km). Show the correct location, a line from guess to answer, and zoom to fit both. Regions: Europe, World, Sweden; capitals and other major cities.
 3. Flag Quiz (port of earlier Guess the Flag): modes
    - Easy: full flag, 6 options.

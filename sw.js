@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -22,6 +22,11 @@ const PRECACHE = [
   'shared/geo.js',
   'shared/countries.js',
   'shared/score.js',
+  'shared/dom.js',
+  'shared/players.js',
+  'shared/rounds.js',
+  'shared/party.js',
+  'shared/party.css',
   'vendor/d3.min.js',
   'vendor/topojson-client.min.js',
   'vendor/supabase.min.js',
@@ -30,11 +35,16 @@ const PRECACHE = [
   'data/cities.json',
   'data/water-50m.json',
   'data/sweden-10m.json',
+  'data/peaks.json',
+  'data/countries.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
-  'games/closest-wins/game.css',
   'games/closest-wins/game.js',
   'games/closest-wins/logic.js',
+  'games/find-country/',
+  'games/find-country/index.html',
+  'games/find-country/game.js',
+  'games/find-country/logic.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,4 +1,5 @@
-/* Closest Wins */
+/* Screens shared by the round-based games (shared/party.js): menu, profile,
+   lobby, play (question, map, bottom panel), game over. */
 
 .screen {
   height: 100dvh;
@@ -167,6 +168,9 @@ h1 {
 .settings .field > span {
   font-size: 0.95rem;
 }
+.field-note {
+  margin: 6px 0 0;
+}
 .sticky-bottom {
   margin-top: auto;
 }
@@ -223,19 +227,19 @@ h1 {
     transform: scale(1.1);
   }
 }
-.city {
+.question {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 10px;
   margin: 0 0 6px;
 }
-.city-name {
+.q-name {
   font-size: 1.9rem;
   font-weight: 900;
   line-height: 1.1;
 }
-.city-country {
+.q-sub {
   font-size: 1.05rem;
   font-weight: 600;
   opacity: 0.85;
@@ -338,6 +342,10 @@ h1 {
 .results .km {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .results .plus {
   min-width: 40px;
@@ -373,6 +381,18 @@ h1 {
 .standings li.win {
   background: #fff4d1;
 }
+/* Solo results: one row per question, right or wrong. */
+.standings li.right {
+  --c: var(--good);
+}
+.standings li.wrong {
+  --c: var(--bad);
+}
+.standings li.wrong .score {
+  font-size: 0.95rem;
+  color: var(--bad);
+  text-align: right;
+}
 
 /* Landscape phones: info and buttons on the left, map on the right. */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -397,7 +417,7 @@ h1 {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
-  .city-name {
+  .q-name {
     font-size: 1.5rem;
   }
 }

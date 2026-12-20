@@ -200,12 +200,32 @@ h3 {
 .gt-ocean {
   fill: var(--ocean);
 }
+/* Countries are filled without an outline (a thin stroke in the same colour
+   hides the seams); borders and coastlines are drawn once on top. */
 .gt-country {
   fill: var(--land);
+  stroke: var(--land);
+  stroke-width: 0.8px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.gt-borders,
+.gt-coast {
+  fill: none;
   stroke: var(--border);
   stroke-width: 1.4px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.gt-no-borders .gt-borders {
+  display: none;
+}
+/* Tiny countries (Vatican, Malta, Pacific islands): a circle to tap. */
+.gt-target {
+  fill: var(--land);
+  stroke: var(--border);
+  stroke-width: 1.6px;
 }
 .gt-lake {
   fill: var(--ocean);

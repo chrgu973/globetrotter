@@ -9,7 +9,7 @@
     <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../../icons/icon-192.png" />
     <link rel="stylesheet" href="../../shared/ui.css" />
-    <link rel="stylesheet" href="game.css" />
+    <link rel="stylesheet" href="../../shared/party.css" />
     <script src="../../vendor/d3.min.js"></script>
     <script src="../../vendor/topojson-client.min.js"></script>
     <script src="../../vendor/supabase.min.js"></script>
@@ -22,12 +22,12 @@
       <div class="form-body">
         <div class="hero" aria-hidden="true">📍</div>
         <h1>Closest Wins</h1>
-        <p class="lead">A city is named. Everyone drops a pin on their own phone. The closest pin gets a point!</p>
+        <p class="lead">A city or a mountain is named. Everyone drops a pin on their own phone. The closest pin gets a point!</p>
         <div id="resume" class="stack"></div>
         <div class="stack">
           <button class="btn btn-primary btn-big" type="button" data-go="host">Host a game</button>
           <button class="btn btn-primary btn-big" type="button" data-go="join">Join a game</button>
-          <button class="btn btn-secondary btn-big" type="button" data-go="practice">Practice alone</button>
+          <button class="btn btn-secondary btn-big" type="button" data-go="solo">Solo game</button>
         </div>
         <p class="version" data-app-version></p>
       </div>
@@ -55,15 +55,15 @@
       </form>
     </section>
 
-    <!-- Practice setup -->
-    <section class="screen screen-form" id="s-practice" hidden>
+    <!-- Solo game setup -->
+    <section class="screen screen-form" id="s-solo" hidden>
       <header class="bar"><button class="btn btn-quiet" type="button" data-go="menu">‹ Back</button></header>
       <div class="form-body">
-        <h2>Practice alone</h2>
-        <p class="lead">10 cities. Try to get the lowest total distance.</p>
-        <div class="settings" id="practice-settings"></div>
-        <p class="muted" id="practice-best"></p>
-        <button class="btn btn-primary btn-big" type="button" id="btn-practice-start">Start</button>
+        <h2>Solo game</h2>
+        <p class="lead" id="solo-lead">10 places. Try to get the lowest total distance.</p>
+        <div class="settings" id="solo-settings"></div>
+        <p class="muted" id="solo-best"></p>
+        <button class="btn btn-primary btn-big" type="button" id="btn-solo-start">Start</button>
       </div>
     </section>
 
@@ -95,9 +95,9 @@
           <span class="timer" id="timer" hidden></span>
           <button class="icon-btn" type="button" data-action="leave" aria-label="Leave game">✕</button>
         </div>
-        <div class="city">
-          <span class="city-name" id="city-name"></span>
-          <span class="city-country" id="city-country"></span>
+        <div class="question">
+          <span class="q-name" id="q-name"></span>
+          <span class="q-sub" id="q-sub"></span>
         </div>
         <div class="scorebar" id="scorebar"></div>
       </header>
