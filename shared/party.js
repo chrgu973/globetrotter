@@ -84,8 +84,7 @@ export function createParty(cfg) {
       present: [], // presence list: [{ id, role }]
       deadline: null, // performance.now() when the timer runs out
       answer: null, // my answer this round: { n, value, sent, sentAt }
-      timeUp: false,
-      timeUpRound: null,
+      timeUpRound: null, // the round whose timer ran out on this device
       endTimer: null,
       tick: null,
       joinTimer: null,
@@ -551,13 +550,21 @@ export function createParty(cfg) {
     t.textContent = `${left} s`;
     t.classList.toggle('low', left <= 5);
     const n = S.view.round.n;
-    S.timeUp = left === 0 && S.timeUpRound === n;
     if (left === 0 && S.timeUpRound !== n) {
       S.timeUpRound = n;
-      S.timeUp = true;
       if (S.answer && !S.answer.sent && S.answer.n === n) lockIn(); // time's up: send the answer as it is
       else if (currentScreen === 'play') cfg.renderPlay();
     }
+  }
+
+  /**
+   * Time is up in the round on screen. Tied to the round number, so it never
+   * carries over into the next round: the play screen is drawn before
+   * updateTimer runs, and a leftover "time's up" hid the next round's answers
+   * for everyone once one round had run out of time.
+   */
+  function timeIsUpNow() {
+    return S.view?.phase === 'round' && S.timeUpRound === S.view.round.n;
   }
 
   // --- Rendering --------------------------------------------------------------
@@ -570,6 +577,7 @@ export function createParty(cfg) {
     if (v.phase === 'lobby') {
       // Round numbers restart in a new game: forget the last game's rounds.
       S.answer = null;
+      S.timeUpRound = null;
       cfg.onNewGame?.();
       show('lobby');
       renderLobby();
@@ -579,6 +587,7 @@ export function createParty(cfg) {
       renderScorebar();
       updateTimer();
     } else if (v.phase === 'over') {
+      S.timeUpRound = null; // a new game numbers its rounds from 1 again
       show('over');
       renderOver();
     }
@@ -750,7 +759,7 @@ export function createParty(cfg) {
       return S.state;
     },
     get timeUp() {
-      return S.timeUp;
+      return timeIsUpNow();
     },
     get currentScreen() {
       return currentScreen;
