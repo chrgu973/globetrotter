@@ -2,7 +2,7 @@
 // Code is fetched network-first, so updates show up at once when online.
 // Bump VERSION when files in vendor/, data/ or icons/ change (cache-first)
 // or when files are added, so phones refresh their offline copy.
-const VERSION = 'v17';
+const VERSION = 'v18';
 const CACHE = `globetrotter-${VERSION}`;
 
 // Paths are relative to this file, so the site works from any sub-path
@@ -45,6 +45,7 @@ const PRECACHE = [
   'data/countries.json',
   'data/pictures.json',
   'data/flags.json',
+  'data/shapes.json',
   'games/closest-wins/',
   'games/closest-wins/index.html',
   'games/closest-wins/game.js',
@@ -68,6 +69,11 @@ const PRECACHE = [
   'games/flag-quiz/game.js',
   'games/flag-quiz/logic.js',
   'games/flag-quiz/flag.css',
+  'games/guess-country/',
+  'games/guess-country/index.html',
+  'games/guess-country/game.js',
+  'games/guess-country/logic.js',
+  'games/guess-country/shape.css',
 ];
 
 // Every country's flag (vendor/flags/4x3/<iso2>.svg), from the country list,

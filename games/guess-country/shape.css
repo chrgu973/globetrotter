@@ -1,0 +1,69 @@
+/* Guess the Country: the outline fills the picture area. In the reveal the
+   map zooms out and the neighbours appear around it. A small globe in the
+   corner shows the continent (hint) and, in the reveal, where the country is. */
+#pic {
+  position: relative;
+  padding: 0;
+}
+#shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#shape .zoom {
+  transition: transform 0.8s ease;
+}
+#shape .zoom.instant {
+  transition: none;
+}
+#shape .sea {
+  fill: #cfe3f7;
+  transition: opacity 0.6s ease;
+}
+#shape .land {
+  fill: #f3f5f8;
+  stroke: #a9b6c6;
+  stroke-width: 0.8px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  transition: opacity 0.6s ease;
+}
+#shape .hidden {
+  opacity: 0;
+}
+#shape .target {
+  fill: var(--primary);
+  stroke: #0e3f86;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.globe {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: var(--globe, 96px);
+  height: var(--globe, 96px);
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 25%));
+  pointer-events: none;
+}
+.globe .sphere {
+  fill: #cfe3f7;
+  stroke: #7d93ad;
+  stroke-width: 1px;
+}
+.globe .land {
+  fill: #aab6c4;
+}
+.globe .continent {
+  fill: var(--accent);
+}
+.globe .country {
+  fill: #e63946;
+}
+.globe .spot {
+  fill: none;
+  stroke: #e63946;
+  stroke-width: 2px;
+}

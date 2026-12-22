@@ -106,14 +106,20 @@ const ID_FIXES = {
   'Siachen Glacier': 'siachen',
 };
 
+/** Gives every outline in topo.objects.countries the id of its country (mapId in data/countries.json). */
+export function fixCountryIds(topo) {
+  for (const g of topo?.objects.countries?.geometries ?? []) {
+    const id = g.id ?? g.properties?.name;
+    g.id = ID_FIXES[id] ?? ID_FIXES[g.properties?.name] ?? id;
+  }
+  return topo;
+}
+
 /** Countries, borders and coastlines from a TopoJSON with a "countries" object. */
 function countryLayers(topo) {
   const obj = topo?.objects.countries;
   if (!obj) return { countries: [], borders: null, coast: null };
-  for (const g of obj.geometries) {
-    const id = g.id ?? g.properties?.name;
-    g.id = ID_FIXES[id] ?? ID_FIXES[g.properties?.name] ?? id;
-  }
+  fixCountryIds(topo);
   return {
     countries: topojson.feature(topo, obj).features,
     borders: topojson.mesh(topo, obj, (a, b) => a !== b && a.id !== b.id),

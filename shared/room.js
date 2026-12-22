@@ -38,14 +38,17 @@ export function openRoom({ code, presence, onMessage, onPresence, onStatus, clie
     if (payload && typeof payload.type === 'string') onMessage?.(payload.type, payload.data);
   });
   channel.on('presence', { event: 'sync' }, () => {
+    // One entry per device: the newest. A page that was just left (the host
+    // changing the game) can linger for a while next to the new one.
     const list = Object.values(channel.presenceState())
-      .map((metas) => metas[metas.length - 1])
+      .map((metas) => metas.reduce((a, b) => ((b?.at ?? 0) >= (a?.at ?? 0) ? b : a), null))
       .filter(Boolean);
     onPresence?.(list);
   });
+  const track = () => channel.track({ ...meta, at: Date.now() });
   channel.subscribe(async (status) => {
     joined = status === 'SUBSCRIBED';
-    if (joined) await channel.track(meta);
+    if (joined) await track();
     onStatus?.(status);
   });
 
@@ -58,7 +61,7 @@ export function openRoom({ code, presence, onMessage, onPresence, onStatus, clie
     },
     async setPresence(next) {
       meta = next;
-      if (joined) await channel.track(meta);
+      if (joined) await track();
     },
     close() {
       joined = false;
@@ -87,7 +90,8 @@ export function findRoom(code, { timeoutMs = 8000, client } = {}) {
     channel.on('presence', { event: 'sync' }, () => {
       const host = Object.values(channel.presenceState())
         .flat()
-        .find((m) => m?.role === 'host' && typeof m.game === 'string');
+        .filter((m) => m?.role === 'host' && typeof m.game === 'string')
+        .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0];
       if (host) finish({ game: host.game });
     });
     channel.subscribe((status) => {

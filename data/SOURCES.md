@@ -73,3 +73,13 @@ Flag Quiz data, computed from the flag-icons SVGs (`vendor/flags/4x3`) by render
 - `zoom`: top-left corner (share of width and height) of the zoomed window (`zoomWindow` = 0.45 of the flag). Chosen where the flag differs most from every other flag, compared at any position, plus some detail, near the middle when it is a tie.
 - `sameZoom`: flags that show the asked flag's zoomed part somewhere (most different block under 36), e.g. Poland: Austria, Czechia, Kuwait…
 - `like`, `likeGray`: the 10 most similar flags of the same continent, for Medium's options. `like`: same edges (stripes, crosses, circles) plus the same set of colours (9 colour classes). `likeGray`: same edges plus similar grey shades.
+
+## shapes.json
+
+Guess the Country data, computed from `countries-50m.json` (the same outlines and id fixes as the maps) by `tools/shapes/build.cjs` (rerun when a country or the map data changes).
+
+`{ skip: [iso2], shapes: { iso2: { parts: null | [index], like: [iso2] } } }`
+
+- `parts`: which polygons of the country's merged outline are drawn (null = all). Starting from the biggest polygon, a polygon is kept when it lies within 15% of the main polygon's size (at least 300 km) of a kept one, or is at least a quarter of the main one. So France is drawn without French Guiana, the USA without Alaska and Hawaii, Norway without Svalbard, but Malaysia with both halves and Indonesia with all its islands.
+- `skip`: no recognisable outline at 1:50m: missing (Tuvalu), fewer than 13 points (Vatican City, Monaco, Barbados…), or a scatter of islands where the biggest spans less than 18% of the whole (Bahamas, Kiribati, Maldives…). 21 countries, never asked.
+- `like`: the 12 countries of the same continent with the most similar silhouette, most similar first, for Medium's options: both drawn the same way (Mercator turned to the country, fitted into 48 x 48 cells) and compared by overlap (intersection over union).

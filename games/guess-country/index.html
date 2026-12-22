@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1d63c9" />
+    <title>Guess the Country – Globetrotter</title>
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="icon" href="../../icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png" />
+    <link rel="stylesheet" href="../../shared/ui.css" />
+    <link rel="stylesheet" href="../../shared/party.css" />
+    <link rel="stylesheet" href="../../shared/quiz.css" />
+    <link rel="stylesheet" href="shape.css" />
+    <script src="../../vendor/d3.min.js"></script>
+    <script src="../../vendor/topojson-client.min.js"></script>
+    <script src="../../vendor/supabase.min.js"></script>
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <!-- Solo game setup -->
+    <section class="screen screen-form" id="s-solo" hidden>
+      <header class="bar"><a class="btn btn-quiet" href="../../#solo">‹ All games</a></header>
+      <div class="form-body">
+        <h2 class="solo-title">🧩 Guess the Country</h2>
+        <p class="lead" id="solo-lead">10 shapes. How many can you guess?</p>
+        <div class="settings" id="solo-settings"></div>
+        <p class="muted" id="solo-best"></p>
+        <button class="btn btn-primary btn-big" type="button" id="btn-solo-start">Start</button>
+      </div>
+    </section>
+
+    <!-- Lobby -->
+    <section class="screen screen-form" id="s-lobby" hidden>
+      <header class="bar"><button class="btn btn-quiet" type="button" data-action="leave">‹ Leave</button></header>
+      <div class="form-body">
+        <div class="lobby-game" id="lobby-game"></div>
+        <div class="room-card">
+          <div class="room-label">Room code</div>
+          <div class="room-code" id="lobby-code">····</div>
+          <div class="qr" id="lobby-qr" hidden></div>
+          <p class="muted small" id="lobby-hint"></p>
+        </div>
+        <h3>Players <span class="muted" id="lobby-count"></span></h3>
+        <ul class="player-list" id="lobby-players"></ul>
+        <div class="settings" id="lobby-settings"></div>
+        <div class="stack sticky-bottom">
+          <button class="btn btn-primary btn-big" type="button" id="btn-start" hidden>Start game</button>
+          <p class="waiting" id="lobby-waiting"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playing: outline, answer -->
+    <section class="screen screen-play" id="s-play" hidden>
+      <header class="play-top">
+        <div class="play-row">
+          <span class="round-label" id="round-label"></span>
+          <span class="timer" id="timer" hidden></span>
+          <button class="icon-btn" type="button" data-action="leave" aria-label="Leave game">✕</button>
+        </div>
+        <div class="question">
+          <span class="q-name" id="q-name">Which country has this shape?</span>
+        </div>
+        <div class="scorebar" id="scorebar"></div>
+      </header>
+      <div class="map-wrap pic-wrap" id="pic"><svg id="shape" role="img" aria-label="A country’s outline"></svg><svg id="globe" class="globe" aria-hidden="true" hidden></svg></div>
+      <footer class="play-bottom" id="play-bottom">
+        <div id="bottom-main"></div>
+        <form class="type-form" id="type-form" autocomplete="off" novalidate hidden>
+          <div class="suggest" id="suggest"></div>
+          <div class="type-row">
+            <input class="input" id="in-answer" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type the country" aria-label="Country name" />
+            <button class="btn btn-primary" type="submit" id="btn-send">Send</button>
+          </div>
+        </form>
+      </footer>
+    </section>
+
+    <!-- Game over -->
+    <section class="screen screen-form" id="s-over" hidden>
+      <div class="form-body over">
+        <div class="hero" id="over-hero" aria-hidden="true">🏆</div>
+        <h1 id="over-title"></h1>
+        <p class="lead" id="over-sub"></p>
+        <ol class="player-list standings" id="over-list"></ol>
+        <div class="stack" id="over-actions"></div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -39,12 +39,13 @@ shared/players.js       player list, names, avatars, colours (pure)
 shared/dom.js           small DOM helpers ($, el, toast, segmented fields)
 shared/country-pool.js  countries per continent and level (Easy = well-known countries), pure
 shared/quiz.js          rules of the "which country is it?" quizzes (options, answers, scoring), pure
-shared/quiz-game.js     their play screen: options, typing with suggestions, reveal, solo modes (Picture Quiz, Flag Quiz)
+shared/quiz-game.js     their play screen: options, typing with suggestions, reveal, solo modes (Picture Quiz, Flag Quiz, Guess the Country)
 shared/quiz.css         styles for quiz-game.js
-data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, pictures.json + pictures/ (Picture Quiz), flags.json (Flag Quiz look-alikes and zoom windows), SOURCES.md
+data/                   countries + water (lakes, rivers) TopoJSON, sweden-10m.json (detailed Sweden map), countries.json, cities.json, peaks.json, pictures.json + pictures/ (Picture Quiz), flags.json (Flag Quiz look-alikes and zoom windows), shapes.json (Guess the Country outlines and similar shapes), SOURCES.md
 vendor/                 d3, topojson-client, supabase-js, qrcode-generator, flags/ (flag-icons)
 games/<game-name>/      one folder per game (index.html + game.js + logic.js + assets)
 tools/flags/            scripts that build data/flags.json (Node + sharp; not part of the site)
+tools/shapes/           script that builds data/shapes.json (plain Node; not part of the site)
 ```
 
 ## Hosting rules (GitHub Pages project site)
@@ -121,7 +122,13 @@ Inspired by the "Närmast vinner" segment in På spåret, in English. A city or 
    - Options are from the same continent and never look the same as the asked flag in that look (identical flags: Chad/Romania, Indonesia/Monaco; without colours: same layout in similar shades, e.g. Italy/Nigeria, Austria/Netherlands; zoomed: the zoomed part appears somewhere on the other flag, e.g. Poland/Czechia). Typing such a look-alike counts as right, with a note ("Armenia's flag looks just the same without colours").
    - All flag comparisons are precomputed in `data/flags.json` (see `data/SOURCES.md`).
    - Best saved per continent, level, flag and mode.
-3b. Guess the Country (silhouette): the outline of a country is shown, 6 options (Easy) or type the name (Hard). Draw from the same TopoJSON, fitted to the box. Optional hint: small locator globe showing the continent. Later: Worldle-style distance and direction hint after each wrong guess.
+3b. Guess the Country (games/guess-country/, built): the outline of a country is shown, name the country. Host or Solo game, same play screen and solo modes as Picture Quiz (`shared/quiz-game.js`).
+   - Settings: Countries from (a continent or the world), Level, Hint (only for the world), (hosted) Timer, (solo) Mode.
+   - Level: Easy = well-known countries, pick from 6; Medium = all countries, pick from 6 with the most similar shapes of the continent first; Hard = all countries, type the name.
+   - Outline from the 1:50m world (same merge and id fixes as the maps), Mercator turned to the country, fitted to the box, no labels. Far-away parts are left out (France without French Guiana, the USA without Alaska and Hawaii, Norway without Svalbard). Countries with no recognisable outline at this scale (Tuvalu, Vatican City, Monaco, scattered atolls; 21 in all) are never asked. All precomputed in `data/shapes.json` (`tools/shapes/build.cjs`, see `data/SOURCES.md`).
+   - Hint: a small globe in the corner shows the continent. The reveal zooms out so the neighbours appear around the country, and the globe turns to the country (red, with a ring for small ones).
+   - Best saved per continent, level, hint and mode.
+   - Later: Worldle-style distance and direction hint after each wrong guess.
 
 4. Picture Quiz (games/picture-quiz/, built; port of the earlier GeoMaster): an illustrated scene of a country is shown, guess the country. Host or Solo game.
    - The 123 scene images from the old GeoMaster repo, as 800 px WebP (about 35 KB each) in `data/pictures/img-001.webp`… with neutral, shuffled ids so file names do not reveal the answer; `data/pictures.json` maps id to country and picture level. The service worker precaches them all (about 4 MB).

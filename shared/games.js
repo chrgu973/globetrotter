@@ -9,10 +9,10 @@ export const GAMES = [
   { id: 'country-ladder', icon: '📊', name: 'Country Ladder', desc: 'Most people? Biggest? Put the countries in order!' },
   { id: 'picture-quiz', icon: '🖼️', name: 'Picture Quiz', desc: 'Look at the picture. Which country is it?' },
   { id: 'flag-quiz', icon: '🚩', name: 'Flag Quiz', desc: 'Whose flag is it? Whole, zoomed in or without colours!' },
+  { id: 'guess-country', icon: '🧩', name: 'Guess the Country', desc: 'Only the outline. Which country has this shape?' },
 ];
 
 export const COMING_SOON = [
-  { icon: '🧩', name: 'Guess the Country' },
   { icon: '🌐', name: 'All Countries' },
   { icon: '🏳️', name: 'All Flags' },
 ];

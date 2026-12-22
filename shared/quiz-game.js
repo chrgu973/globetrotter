@@ -106,6 +106,12 @@ export function createQuizGame(cfg) {
     return best === null ? '' : `Your best here: ${best} of ${n}`;
   }
 
+  let loaded = false;
+  cfg.ready.then(() => {
+    loaded = true;
+    if (party.currentScreen === 'solo') openSolo(); // the counts need the data
+  });
+
   function openSolo() {
     const s = soloSettings();
     const set = (key) => (val) => {
@@ -114,13 +120,15 @@ export function createQuizGame(cfg) {
     };
     $('solo-settings').replaceChildren(...cfg.soloFields(s, set));
     const n = total(s);
-    $('solo-lead').textContent =
-      s.mode === 'training'
+    $('solo-lead').textContent = !loaded
+      ? 'Loading…'
+      : s.mode === 'training'
         ? `${n} ${noun}s. Can you tell the country before you look?`
         : s.mode === 'trial'
           ? `${n} ${noun}s, ${Q.TRIAL_SECONDS} seconds each. Be quick!`
           : `${n} ${noun}s. How many can you guess?`;
-    $('solo-best').textContent = bestText(s, n);
+    $('solo-best').textContent = loaded ? bestText(s, n) : '';
+    $('btn-solo-start').disabled = !loaded;
     party.show('solo');
   }
 
